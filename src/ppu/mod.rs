@@ -69,10 +69,10 @@
 //! ```
 //! use std::sync::Arc;
 //!
-//! use rsemu::core::clock::{ClockForest, Rational};
-//! use rsemu::core::props::Props;
-//! use rsemu::core::space::{AddressSpace, RamStore, Region as MmioRegion, UnassignedPolicy};
-//! use rsemu::dev::ppu::{NesPpu, Region};
+//! use rsemu_core::clock::{ClockForest, Rational};
+//! use rsemu_core::props::Props;
+//! use rsemu_core::space::{AddressSpace, RamStore, Region as MmioRegion, UnassignedPolicy};
+//! use rsemu_dev_nes::ppu::{NesPpu, Region};
 //!
 //! // The oscillator forest: one crystal, the CPU at ÷12 and the PPU at ÷4.
 //! let region = Region::Ntsc;
@@ -80,7 +80,7 @@
 //! let mut forest = ClockForest::new();
 //! let master = forest.add_oscillator("master", Rational::new(num, den)?)?;
 //! let cpu = forest.add_domain("cpu", master, 1, region.cpu_divider())?;
-//! let dots = rsemu::dev::ppu::add_clock_domain(&mut forest, master, region)?;
+//! let dots = rsemu_dev_nes::ppu::add_clock_domain(&mut forest, master, region)?;
 //! // Exactly three dots per CPU cycle, by construction (ROADMAP.md §4.2).
 //! assert_eq!(forest.convert_ticks(cpu, dots, 1)?, 3);
 //!
@@ -98,7 +98,7 @@
 //! let ppu = NesPpu::new(&Props::new().with("region", "ntsc"))?;
 //! ppu.attach_bus(Arc::new(vram));
 //! ppu.attach_clock(dots);
-//! # Ok::<(), rsemu::Error>(())
+//! # Ok::<(), rsemu_core::Error>(())
 //! ```
 //!
 //! # Time
@@ -147,9 +147,9 @@ mod regs;
 #[cfg(test)]
 mod tests;
 
+use ::core::fmt;
 use alloc::boxed::Box;
 use alloc::sync::Arc;
-use core::fmt;
 
 use crate::core::clock::{ClockForest, ClockResult, DomainId};
 use crate::core::device::{Device, DeviceClass, PropertySpec, RealizeCtx, ResetKind};
@@ -383,7 +383,7 @@ impl NesPpu {
     ///
     /// # Errors
     ///
-    /// [`crate::Error::Property`] for an unknown or ill-typed property.
+    /// [`crate::core::Error::Property`] for an unknown or ill-typed property.
     pub fn new(props: &Props) -> Result<NesPpu> {
         let mut r = props.reader();
         let name = r.or_enum("region", Region::Ntsc.name(), Region::NAMES)?;
@@ -659,7 +659,7 @@ pub static NES_PPU_CLASS: DeviceClass = DeviceClass {
 ///
 /// # Errors
 ///
-/// [`crate::Error::Config`] if the name is already taken, which means two
+/// [`crate::core::Error::Config`] if the name is already taken, which means two
 /// features collided.
 pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
     registry.add(&NES_PPU_CLASS)
@@ -845,7 +845,7 @@ impl Instance for NesPpu {
 ///
 /// # Errors
 ///
-/// [`crate::Error::Config`] if the class name is already bound.
+/// [`crate::core::Error::Config`] if the class name is already bound.
 pub fn bind(bindings: &mut crate::machine::Bindings) -> Result<()> {
     bindings.bind(NES_PPU_CLASS.name, |props| {
         Ok(Arc::new(NesPpu::new(props)?))

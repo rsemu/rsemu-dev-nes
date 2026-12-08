@@ -153,8 +153,8 @@ impl Region {
     }
 }
 
-impl core::fmt::Display for Region {
-    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+impl ::core::fmt::Display for Region {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
         f.write_str(match self {
             Region::Ntsc => "NTSC",
             Region::Pal => "PAL",

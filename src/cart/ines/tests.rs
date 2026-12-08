@@ -10,10 +10,10 @@ fn ines1(prg_units: u8, chr_units: u8, flags6: u8, flags7: u8) -> Vec<u8> {
     v[6] = flags6;
     v[7] = flags7;
     if flags6 & 0x04 != 0 {
-        v.extend(core::iter::repeat_n(0xaa, TRAINER_LEN as usize));
+        v.extend(::core::iter::repeat_n(0xaa, TRAINER_LEN as usize));
     }
-    v.extend(core::iter::repeat_n(0x5a, usize::from(prg_units) * 16384));
-    v.extend(core::iter::repeat_n(0xa5, usize::from(chr_units) * 8192));
+    v.extend(::core::iter::repeat_n(0x5a, usize::from(prg_units) * 16384));
+    v.extend(::core::iter::repeat_n(0xa5, usize::from(chr_units) * 8192));
     v
 }
 
@@ -148,7 +148,7 @@ fn nes2_is_detected_and_widens_the_mapper() {
     h[7] |= 0x20; // mapper bits 4-7 = 2
     h[8] = 0x53; // mapper bits 8-11 = 3, submapper = 5
     let mut img = h.to_vec();
-    img.extend(core::iter::repeat_n(0u8, 32768));
+    img.extend(::core::iter::repeat_n(0u8, 32768));
     let cart = Cartridge::from_ines(&img).expect("valid image");
     assert_eq!(cart.header().format, HeaderFormat::Nes2);
     assert_eq!(cart.mapper(), 0x321);
@@ -163,7 +163,7 @@ fn nes2_takes_the_high_size_bits_from_byte_nine() {
     h[5] = 0x01;
     h[9] = 0x00;
     let mut img = h.to_vec();
-    img.extend(core::iter::repeat_n(0u8, 32768 + 8192));
+    img.extend(::core::iter::repeat_n(0u8, 32768 + 8192));
     let cart = Cartridge::from_ines(&img).expect("valid image");
     assert_eq!(cart.header().prg_rom_len, 32768);
     assert_eq!(cart.header().chr_rom_len, 8192);
@@ -356,7 +356,7 @@ fn trailing_bytes_are_allowed() {
     // past the end of what the header accounts for.
     let mut img = ines1(1, 1, 0, 0);
     let accounted = img.len() as u64;
-    img.extend(core::iter::repeat_n(0xcc, 8192));
+    img.extend(::core::iter::repeat_n(0xcc, 8192));
     let cart = Cartridge::from_ines(&img).expect("valid image");
     assert_eq!(cart.header().image_len, accounted);
 }

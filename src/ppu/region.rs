@@ -25,7 +25,7 @@
 //! therefore derived from [`Region::cpu_divider`] and [`Region::dot_divider`]
 //! rather than stored.
 
-use core::fmt;
+use ::core::fmt;
 
 use super::engine::DOTS_PER_SCANLINE;
 

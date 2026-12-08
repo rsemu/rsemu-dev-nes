@@ -119,7 +119,7 @@ fn the_table_is_what_the_signal_model_produces() {
         let (mut y, mut i, mut q) = (0.0f64, 0.0f64, 0.0f64);
         for phase in 0..12 {
             let s = signal(pixel, phase);
-            let angle = core::f64::consts::PI * (f64::from(phase) + PHASE_OFFSET) / 6.0;
+            let angle = ::core::f64::consts::PI * (f64::from(phase) + PHASE_OFFSET) / 6.0;
             y += s;
             i += s * angle.cos();
             q += s * angle.sin();
