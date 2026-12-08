@@ -65,8 +65,8 @@
 //! # Example
 //!
 //! ```
-//! use rsemu::core::props::Props;
-//! use rsemu::dev::apu::Apu;
+//! use rsemu_core::props::Props;
+//! use rsemu_dev_nes::apu::Apu;
 //!
 //! let apu = Apu::new(&Props::new().with("region", "ntsc")).unwrap();
 //! apu.write(0x15, 0x0F); // enable the four waveform channels
@@ -88,10 +88,10 @@ pub mod units;
 #[cfg(test)]
 mod tests;
 
+use ::core::fmt;
 use alloc::boxed::Box;
 use alloc::sync::Arc;
 use alloc::vec::Vec;
-use core::fmt;
 
 use crate::core::clock::DomainId;
 use crate::core::device::{
@@ -615,7 +615,7 @@ impl Apu {
         // the machine layer reads and the regions it gets cannot drift. A
         // register index *is* its offset from `$4000`, which is what makes the
         // one table enough.
-        let windows = core::array::from_fn(|i| {
+        let windows = ::core::array::from_fn(|i| {
             let w = &WINDOWS[i];
             Arc::new(MmioRegion::io(
                 w.region_name,

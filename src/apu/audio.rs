@@ -116,7 +116,7 @@ impl AudioSource for NesAudio {
     fn drain(&self, out: &mut Vec<i16>) -> u64 {
         // Take the buffer out from under its lock before touching the APU; see
         // the field's own comment for why that is not merely tidy.
-        let mut raw = core::mem::take(&mut *self.scratch.lock());
+        let mut raw = ::core::mem::take(&mut *self.scratch.lock());
         raw.clear();
         self.apu.take_samples(&mut raw);
         let taken = raw.len() as u64;
@@ -175,7 +175,7 @@ pub mod capture {
     ///
     /// # Errors
     ///
-    /// [`crate::Error::Config`] if something else has already claimed this
+    /// [`crate::core::Error::Config`] if something else has already claimed this
     /// build's capture table.
     pub fn install(options: &mut BuildOptions, capacity: u64) -> Result<()> {
         let seen: Arc<Captured<Apu>> =

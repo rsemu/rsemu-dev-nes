@@ -14,7 +14,7 @@ pub static NES_NTSC: CatalogEntry = CatalogEntry {
     name: "nes-ntsc",
     summary: "Nintendo Entertainment System / Famicom, NTSC (RP2C02 at 60 Hz)",
     media: &["cart"],
-    source: include_str!("../../../machines/nes-ntsc.machine"),
+    source: include_str!("../machines/nes-ntsc.machine"),
 };
 
 /// The PAL NES: the same board with a different crystal and different
@@ -31,7 +31,7 @@ pub static NES_PAL: CatalogEntry = CatalogEntry {
     name: "nes-pal",
     summary: "Nintendo Entertainment System, PAL (RP2C07 at 50 Hz, 312 scanlines)",
     media: &["cart"],
-    source: include_str!("../../../machines/nes-pal.machine"),
+    source: include_str!("../machines/nes-pal.machine"),
 };
 
 /// Add this family's boards, chip templates and built-in images to `c`, and

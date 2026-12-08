@@ -26,6 +26,53 @@
 //!
 //! `no_std + alloc`, no dependencies, no `unsafe`.
 
+#![cfg(feature = "dev-nes")]
+#![cfg_attr(not(feature = "std"), no_std)]
+#![cfg_attr(docsrs, feature(doc_cfg))]
+
+extern crate alloc;
+
+// Path-preserving imports (rsemu docs/split/design.md §1.1). The code here
+// moved out of the rsemu monolith and still names `crate::core::…`,
+// `crate::dev::…` and so on; these resolve those paths to the crates that
+// hold them now. Transitional: the paths can be rewritten to the direct form
+// at leisure.
+#[allow(unused_imports)]
+use rsemu_core as core;
+#[allow(unused_imports)]
+use rsemu_core::host;
+#[allow(unused_imports)]
+use rsemu_core::machine;
+#[allow(unused_imports)]
+pub(crate) mod cpu {
+    #[cfg(feature = "rsemu-cpu-mos6502")]
+    pub(crate) use rsemu_cpu_mos6502 as mos6502;
+}
+#[allow(unused_imports)]
+pub(crate) mod dev {
+    pub(crate) use crate as nes;
+    #[cfg(feature = "dev-nes")]
+    pub(crate) use crate::apu;
+    #[cfg(feature = "dev-nes")]
+    pub(crate) use crate::cart;
+    #[cfg(feature = "dev-nes")]
+    pub(crate) use crate::ppu;
+    pub(crate) use rsemu_core::dev::*;
+    pub(crate) use rsemu_core::dt::fdt;
+}
+
+#[cfg(feature = "dev-nes")]
+#[cfg_attr(docsrs, doc(cfg(feature = "dev-nes")))]
+pub mod ppu;
+
+#[cfg(feature = "dev-nes")]
+#[cfg_attr(docsrs, doc(cfg(feature = "dev-nes")))]
+pub mod apu;
+
+#[cfg(feature = "dev-nes")]
+#[cfg_attr(docsrs, doc(cfg(feature = "dev-nes")))]
+pub mod cart;
+
 pub mod dma;
 pub mod input;
 
@@ -81,7 +128,7 @@ pub fn register(c: &mut crate::machine::Catalog) -> crate::core::Result<()> {
 ///
 /// # Errors
 ///
-/// [`crate::Error::Config`] if a class name is already taken.
+/// [`crate::core::Error::Config`] if a class name is already taken.
 pub fn register_classes(registry: &mut crate::core::Registry) -> Result<()> {
     input::register(registry)?;
     dma::register(registry)
@@ -91,7 +138,7 @@ pub fn register_classes(registry: &mut crate::core::Registry) -> Result<()> {
 ///
 /// # Errors
 ///
-/// [`crate::Error::Config`] if a class name is already bound.
+/// [`crate::core::Error::Config`] if a class name is already bound.
 pub fn bind(bindings: &mut crate::machine::Bindings) -> Result<()> {
     input::bind(bindings)?;
     dma::bind(bindings)

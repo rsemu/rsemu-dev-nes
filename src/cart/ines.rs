@@ -37,10 +37,10 @@
 //! include a fuzz-shaped sweep that truncates a good image at every length and
 //! feeds pseudo-random garbage through the same door.
 
+use ::core::fmt;
 use alloc::string::String;
 use alloc::sync::Arc;
 use alloc::vec::Vec;
-use core::fmt;
 
 use crate::core::error::Error;
 use crate::core::space::{RamStore, RomStore};

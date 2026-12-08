@@ -58,10 +58,10 @@
 //! the frame interrupt flag, clocking a controller — and wire-ANDs that
 //! register's value into the byte the DMA reads.
 
+use ::core::fmt;
 use alloc::boxed::Box;
 use alloc::string::String;
 use alloc::sync::{Arc, Weak};
-use core::fmt;
 
 use crate::core::device::{
     Arbitration, CycleGate, Device, DeviceClass, Export, ExportId, PropertySpec, RealizeCtx,
@@ -418,7 +418,7 @@ impl OamDma {
     ///
     /// # Errors
     ///
-    /// [`crate::Error::Property`] for an unknown or ill-typed property.
+    /// [`crate::core::Error::Property`] for an unknown or ill-typed property.
     pub fn new(props: &Props) -> Result<OamDma> {
         let mut r = props.reader();
         let phase = r.or_range::<u64>("put-phase", 0, 0..=1)?;
@@ -903,7 +903,7 @@ pub static OAM_DMA_CLASS: DeviceClass = DeviceClass {
 ///
 /// # Errors
 ///
-/// [`crate::Error::Config`] if the class name is already taken.
+/// [`crate::core::Error::Config`] if the class name is already taken.
 pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
     registry.add(&OAM_DMA_CLASS)
 }
@@ -912,7 +912,7 @@ pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
 ///
 /// # Errors
 ///
-/// [`crate::Error::Config`] if the class name is already bound.
+/// [`crate::core::Error::Config`] if the class name is already bound.
 pub fn bind(bindings: &mut crate::machine::Bindings) -> Result<()> {
     bindings.bind(CLASS_NAME, |props| Ok(Arc::new(OamDma::new(props)?)))
 }

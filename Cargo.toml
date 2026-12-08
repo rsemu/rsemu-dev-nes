@@ -1,0 +1,126 @@
+[package]
+name          = "rsemu-dev-nes"
+version       = "0.1.0"
+edition       = "2024"
+# The floor rsemu holds to (its Cargo.toml says why); CI builds on it.
+rust-version  = "1.91"
+authors       = ["Karpeles Lab Inc."]
+license       = "MIT"
+description   = "NES/Famicom hardware (PPU, APU, cartridges) and boards for the rsemu emulator"
+repository    = "https://github.com/rsemu/rsemu-dev-nes"
+homepage      = "https://github.com/rsemu/rsemu"
+readme        = "README.md"
+keywords      = ["emulator", "emulation", "no_std"]
+categories    = ["emulators", "no-std"]
+# What ships is what a dependent compiles: `src/` and the files it
+# `include_str!`s. Tests, docs, scripts and CI stay in the repository, and so
+# do the in-tree unit-test files, which only `cfg(test)` declares.
+exclude = [
+    "/.github",
+    "/docs",
+    "/scripts",
+    "/tests",
+    "/fuzz",
+    "/benches",
+    "/CLAUDE.md",
+    "/release-plz.toml",
+    "/CHANGELOG.md",
+    "/src/**/tests.rs",
+    "/src/**/tests/",
+    "/src/**/tests_*.rs",
+    "/src/**/*tests.rs",
+    "/src/**/conformance.rs",
+    "/machines/tests",
+]
+
+[dependencies]
+rsemu-core = { version = "0.1", default-features = false }
+rsemu-cpu-mos6502 = { version = "0.1", default-features = false, optional = true }
+
+[dev-dependencies]
+rsemu-host = { version = "0.1", features = ["display-png"] }
+oxideav-png = { version = "0.1.12", default-features = false }
+
+[features]
+# `std` is a default feature, as in rsemu: `--no-default-features` is the
+# `no_std` build. A dependent names exactly the components it wants; every
+# component feature has the same name as in rsemu, and a name that belongs to
+# another rsemu crate is forwarded to it (docs/split/design.md §3).
+default = ["std", "dev-nes"]
+
+# `cpu-mos6502`'s `cpu-mos6502`, forwarded: the code here names it.
+cpu-mos6502 = ["rsemu-cpu-mos6502", "rsemu-cpu-mos6502/cpu-mos6502"]
+
+# The NES's chips, one feature for all of them -- crates.io caps a crate at
+# 300 features. `no_std + alloc`, no dependencies:
+#
+# NES cartridges (src/dev/cart): iNES and NES 2.0 image parsing, the
+# `Cartridge` type, and NROM (iNES mapper 0) as a device that maps PRG ROM,
+# CHR ROM/RAM and the nametable mirroring into `core::space`. `no_std + alloc`
+# and dependency-free; a `machine-nes` build needs it, nothing else does.
+#
+# The NES console's own I/O (src/dev/nes): the two controller ports at
+# $4016/$4017 with the OUT0 latch and their 8-bit shift registers, and the OAM
+# DMA unit at $4014. Neither belongs to the CPU, the PPU, the APU or the
+# cartridge, so neither is gated with them. `no_std + alloc`, no dependencies.
+# The DMA unit is a single arbiter serving both halves of the RP2A03 -- OAM
+# DMA at $4014 and the DMC's sample fetch -- and the DMC half is the APU's.
+#
+# The NES / Famicom picture processing unit (RP2C02): the per-dot rendering
+# pipeline, $2000-$2007 with their quirks, the two-phase sprite evaluation and
+# NMI generation.
+#
+# The NES APU (RP2A03 audio): two pulse channels with sweep, triangle, noise,
+# the DMC with its CPU-stalling sample fetch, the frame counter and its IRQ, and
+# the non-linear mixer. No floats in the time path.
+#
+# It also selects this chip's adapter in `host::audio` (`host/audio/nes.rs`),
+# which is what turns those samples into something a `.wav` or a browser can
+# play. The seam itself is not gated: like `host::display` it always compiles,
+# and the WAV writer needs no dependency to gate.
+dev-nes = []
+
+# The name `display-png`, which `rsemu-host` owns: a flag here, because the code
+# here checks it; `rsemu-host` turns it on in this crate where it depends on it.
+display-png = ["std", "rsemu-core/display-png"]
+
+# The NTSC NES as a machine (machines/nes-ntsc.machine plus the classes it
+# names). A machine is a feature set (ROADMAP.md §3), so this is the feature
+# that makes `rsemu machines` list a NES and `rsemu run nes-ntsc --cart x.nes`
+# work. Adds no dependencies; it is the components plus one data file.
+#
+# The PPU is not optional here even though a headless CPU-only NES is a
+# coherent idea: machines/nes-ntsc.machine names `nes.ppu`, so without it the
+# machine does not realize at all — `unknown device class` at build time, not a
+# picture-less console. The feature sweep only `cargo check`s, so a build that
+# compiled and then failed the moment anyone ran it went unnoticed.
+machine-nes = ["cpu-mos6502", "dev-nes"]
+
+# Pulls in `std`. Without it the crate is `no_std + alloc`, which CI builds on
+# every commit — the emulation core must never depend on `std` (ROADMAP.md §0).
+std = ["rsemu-core/std", "rsemu-cpu-mos6502?/std"]
+
+# The optional dependency on `rsemu-cpu-mos6502`, turned on by the features that need it.
+rsemu-cpu-mos6502 = ["dep:rsemu-cpu-mos6502"]
+
+[lints.rust]
+# Scoped `#[allow(unsafe_code)]` only in the subsystems rsemu's CLAUDE.md lists.
+unsafe_code       = "deny"
+missing_docs      = "warn"
+unreachable_pub   = "warn"
+
+[lints.clippy]
+# Guest arithmetic wraps by definition, so the intent is spelled out at every
+# site rather than inherited from the build profile.
+arithmetic_side_effects = "allow"
+
+# See rsemu's Cargo.toml: full DWARF makes the test binaries enormous.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--cfg", "docsrs"]

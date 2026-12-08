@@ -151,7 +151,7 @@ fn a_nes_boots_renders_and_captures_a_png() {
 
     use crate::dev::ppu::display as nes;
     use crate::dev::ppu::palette::nes_rgb;
-    use crate::host::display::png;
+    use rsemu_host::display::png;
 
     /// 16 KiB of PRG, 8 KiB of CHR, and `JMP $C000` at the reset vector.
     static MINIMAL_NROM: &[u8] = &{
@@ -269,7 +269,7 @@ fn a_real_cartridge_draws_a_picture() {
     use crate::core::clock::GlobalTime;
 
     use crate::dev::ppu::display as nes;
-    use crate::host::display::png;
+    use rsemu_host::display::png;
 
     let Ok(rom) = std::env::var("RSEMU_NES_TEST_ROM") else {
         println!("SKIP: set RSEMU_NES_TEST_ROM to an iNES image to run this");

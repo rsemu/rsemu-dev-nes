@@ -133,7 +133,7 @@ pub mod capture {
     ///
     /// # Errors
     ///
-    /// [`crate::Error::Config`] if something else has already claimed this
+    /// [`crate::core::Error::Config`] if something else has already claimed this
     /// build's capture table, which would be a name collision between two host
     /// modules rather than anything a machine file can cause.
     pub fn install(options: &mut BuildOptions) -> Result<()> {

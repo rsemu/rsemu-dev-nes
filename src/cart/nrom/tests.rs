@@ -149,7 +149,7 @@ fn a_board_with_no_work_ram_maps_none() {
     h[7] = 0x08;
     h[11] = 0x07; // 8 KiB CHR RAM, no PRG RAM
     let mut img = h.to_vec();
-    img.extend(core::iter::repeat_n(0u8, 16384));
+    img.extend(::core::iter::repeat_n(0u8, 16384));
     let cart = Cartridge::from_ines(&img).expect("valid image");
     assert!(cart.work_ram().is_none());
     let nrom = Nrom::new(cart).expect("board");
@@ -332,7 +332,7 @@ fn a_non_power_of_two_rom_is_rejected() {
     h[9] = 0x0f;
     h[11] = 0x07;
     let mut img = h.to_vec();
-    img.extend(core::iter::repeat_n(0u8, 3072));
+    img.extend(::core::iter::repeat_n(0u8, 3072));
     let cart = Cartridge::from_ines(&img).expect("valid image");
     let err = Nrom::new(cart).expect_err("3 KiB is not a power of two");
     assert!(alloc::format!("{err}").contains("address lines"), "{err}");

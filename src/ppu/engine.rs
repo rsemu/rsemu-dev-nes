@@ -4,10 +4,10 @@
 //! documentation; individual decisions cite the page they come from where they
 //! are made.
 
+use ::core::fmt;
 use alloc::boxed::Box;
 use alloc::sync::Arc;
 use alloc::vec;
-use core::fmt;
 
 use crate::core::error::Result;
 use crate::core::space::{AddressSpace, MemAttrs};
