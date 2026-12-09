@@ -1,5 +1,10 @@
 # rsemu-dev-nes
 
+[![CI](https://github.com/rsemu/rsemu-dev-nes/actions/workflows/ci.yml/badge.svg)](https://github.com/rsemu/rsemu-dev-nes/actions/workflows/ci.yml)
+[![crates.io](https://img.shields.io/crates/v/rsemu-dev-nes.svg)](https://crates.io/crates/rsemu-dev-nes)
+[![docs.rs](https://img.shields.io/docsrs/rsemu-dev-nes)](https://docs.rs/rsemu-dev-nes)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 NES/Famicom hardware (PPU, APU, cartridges) and boards for the rsemu emulator.
 
 Part of [rsemu](https://github.com/rsemu/rsemu), a multiplatform emulator in
