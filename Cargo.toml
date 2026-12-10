@@ -34,11 +34,11 @@ exclude = [
 ]
 
 [dependencies]
-rsemu-core = { version = "0.1", default-features = false }
-rsemu-cpu-mos6502 = { version = "0.1", default-features = false, optional = true }
+rsemu-core = { version = "0.2", default-features = false }
+rsemu-cpu-mos6502 = { version = "0.2", default-features = false, optional = true }
 
 [dev-dependencies]
-rsemu-host = { version = "0.1", features = ["display-png"] }
+rsemu-host = { version = "0.2", features = ["display-png"] }
 oxideav-png = { version = "0.1.12", default-features = false }
 
 [features]
