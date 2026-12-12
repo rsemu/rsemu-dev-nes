@@ -92,4 +92,4 @@ writes it back. NROM (mapper 0) is the one board rsemu models so far.
 
 `nestest` trace comparison, blargg's test ROMs, and AccuracyCoin. Licences and
 the vendoring rules are in
-[`../testing/conformance-suites.md`](../testing/conformance-suites.md).
+[`../testing/conformance-suites.md`](https://github.com/rsemu/rsemu/blob/master/docs/testing/conformance-suites.md).
