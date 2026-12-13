@@ -1,7 +1,7 @@
 //! Tests for the NES adapter and, where the features allow it, for a whole
 //! NES drawing a picture.
 
-use crate::host::display::{PixelFormat, Scanout, Surface};
+use rsemu_core::host::display::{PixelFormat, Scanout, Surface};
 
 /// The NES family composed alone, in the shape of the umbrella's
 /// `machine::catalog` free functions these tests were written against: a
@@ -14,12 +14,12 @@ use crate::host::display::{PixelFormat, Scanout, Surface};
     feature = "std"
 ))]
 mod catalog {
-    use crate::core::{Registry, Result};
-    use crate::machine::{BuildOptions, Catalog, CatalogEntry};
+    use rsemu_core::machine::{BuildOptions, Catalog, CatalogEntry};
+    use rsemu_core::{Registry, Result};
 
     fn family() -> Catalog {
         let mut c = Catalog::new();
-        crate::dev::nes::register(&mut c).expect("the NES family composes");
+        crate::register(&mut c).expect("the NES family composes");
         c
     }
 
@@ -51,11 +51,11 @@ mod catalog {
 fn a_ppu_frame_becomes_host_pixels() {
     use alloc::sync::Arc;
 
-    use crate::core::props::Props;
-    use crate::core::space::{AddressSpace, RamStore, Region as MmioRegion, UnassignedPolicy};
-    use crate::dev::ppu::display::NesScanout;
-    use crate::dev::ppu::palette::nes_rgb;
-    use crate::dev::ppu::{DOTS_PER_FRAME, NesPpu};
+    use crate::ppu::display::NesScanout;
+    use crate::ppu::palette::nes_rgb;
+    use crate::ppu::{DOTS_PER_FRAME, NesPpu};
+    use rsemu_core::props::Props;
+    use rsemu_core::space::{AddressSpace, RamStore, Region as MmioRegion, UnassignedPolicy};
 
     let vram = AddressSpace::new("ppu", 14).with_unassigned(UnassignedPolicy::ONES);
     {
@@ -107,10 +107,10 @@ fn a_ppu_frame_becomes_host_pixels() {
 fn a_host_can_ask_for_a_different_byte_order() {
     use alloc::sync::Arc;
 
-    use crate::core::props::Props;
-    use crate::dev::ppu::display::NesScanout;
-    use crate::dev::ppu::palette::nes_rgb;
-    use crate::dev::ppu::{DOTS_PER_FRAME, NesPpu};
+    use crate::ppu::display::NesScanout;
+    use crate::ppu::palette::nes_rgb;
+    use crate::ppu::{DOTS_PER_FRAME, NesPpu};
+    use rsemu_core::props::Props;
 
     let ppu = Arc::new(NesPpu::new(&Props::new()).expect("a ppu"));
     ppu.poke_palette(0x3f00, 0x16);
@@ -147,10 +147,10 @@ fn a_host_can_ask_for_a_different_byte_order() {
 ))]
 #[test]
 fn a_nes_boots_renders_and_captures_a_png() {
-    use crate::core::clock::GlobalTime;
+    use rsemu_core::clock::GlobalTime;
 
-    use crate::dev::ppu::display as nes;
-    use crate::dev::ppu::palette::nes_rgb;
+    use crate::ppu::display as nes;
+    use crate::ppu::palette::nes_rgb;
     use rsemu_host::display::png;
 
     /// 16 KiB of PRG, 8 KiB of CHR, and `JMP $C000` at the reset vector.
@@ -177,7 +177,7 @@ fn a_nes_boots_renders_and_captures_a_png() {
 
     // Take a handle on the PPU as it is constructed; see `nes::capture`.
     nes::capture::install(&mut options).expect("the bindings are intercepted");
-    let mut machine = crate::machine::build(entry.name, entry.source, &registry, &options)
+    let mut machine = rsemu_core::machine::build(entry.name, entry.source, &registry, &options)
         .expect("the nes-ntsc description builds");
     let scanout = nes::capture::take(&options.realize.hosts).expect("the machine has a ppu");
 
@@ -266,9 +266,9 @@ fn a_nes_boots_renders_and_captures_a_png() {
 ))]
 #[test]
 fn a_real_cartridge_draws_a_picture() {
-    use crate::core::clock::GlobalTime;
+    use rsemu_core::clock::GlobalTime;
 
-    use crate::dev::ppu::display as nes;
+    use crate::ppu::display as nes;
     use rsemu_host::display::png;
 
     let Ok(rom) = std::env::var("RSEMU_NES_TEST_ROM") else {
@@ -282,7 +282,7 @@ fn a_real_cartridge_draws_a_picture() {
     let mut options = catalog::build_options().expect("build options");
     options.realize.media.insert("cart", image.as_slice());
     nes::capture::install(&mut options).expect("the bindings are intercepted");
-    let mut machine = crate::machine::build(entry.name, entry.source, &registry, &options)
+    let mut machine = rsemu_core::machine::build(entry.name, entry.source, &registry, &options)
         .unwrap_or_else(|e| panic!("{rom}: {e}"));
     let scanout = nes::capture::take(&options.realize.hosts).expect("the machine has a ppu");
 

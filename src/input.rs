@@ -45,14 +45,14 @@
 //! # Where the buttons come from
 //!
 //! Through [`pads`], the build's named pad ports — the same shape as
-//! [`crate::host::chardev::ports`], and for the same reason: a *name* is the
+//! [`rsemu_core::host::chardev::ports`], and for the same reason: a *name* is the
 //! only thing that can travel from a machine description into a device
 //! constructor. The host (or a test) opens the port by name and stores a byte;
 //! the device reads it when the guest strobes. Input crossing into the machine
 //! by exactly one narrow, named seam is what makes it recordable
 //! (`CLAUDE.md`, determinism).
 //!
-//! The table is the *build's* — [`core::hosts`](crate::core::hosts) — not the
+//! The table is the *build's* — [`core::hosts`](rsemu_core::hosts) — not the
 //! process's, so two consoles in one process each have their own `player1`.
 
 use ::core::fmt;
@@ -60,17 +60,17 @@ use alloc::boxed::Box;
 use alloc::string::String;
 use alloc::sync::Arc;
 
-use crate::core::device::{Device, DeviceClass, PropertySpec, RealizeCtx, ResetKind};
-use crate::core::error::{BusError, Result};
-use crate::core::props::{Props, ValueKind};
-use crate::core::sched::{AccessKind, LazyHandle};
-use crate::core::space::{
+use rsemu_core::device::{Device, DeviceClass, PropertySpec, RealizeCtx, ResetKind};
+use rsemu_core::error::{BusError, Result};
+use rsemu_core::machine::realize::Instance;
+use rsemu_core::props::{Props, ValueKind};
+use rsemu_core::sched::{AccessKind, LazyHandle};
+use rsemu_core::space::{
     AccessConstraints, MemAttrs, MemOps, MemResult, Region as MmioRegion, RegionRef,
 };
-use crate::core::state::{ChunkReader, ChunkWriter, Sink, Source};
-use crate::core::sync::{AtomicU8, AtomicU64, LockRank, Mutex, Ordering};
-use crate::core::value::{Endian, Width};
-use crate::machine::realize::Instance;
+use rsemu_core::state::{ChunkReader, ChunkWriter, Sink, Source};
+use rsemu_core::sync::{AtomicU8, AtomicU64, LockRank, Mutex, Ordering};
+use rsemu_core::value::{Endian, Width};
 
 /// The class name a machine description would use.
 const CLASS_NAME: &str = "nes.ports";
@@ -174,17 +174,17 @@ impl Pad {
 ///
 /// See the [module docs](self) for why a name is the only thing that can travel
 /// from a machine description into a device constructor, and
-/// [`core::hosts`](crate::core::hosts) for the table this is a view onto.
+/// [`core::hosts`](rsemu_core::hosts) for the table this is a view onto.
 pub mod pads {
     use super::Pad;
     use alloc::string::String;
     use alloc::sync::Arc;
     use alloc::vec::Vec;
 
-    use crate::core::error::Result;
-    use crate::core::hosts::{HostKind, HostObjects};
-    use crate::core::props::Props;
-    use crate::core::record::{Channel, FnSink, InputSink};
+    use rsemu_core::error::Result;
+    use rsemu_core::hosts::{HostKind, HostObjects};
+    use rsemu_core::props::Props;
+    use rsemu_core::record::{Channel, FnSink, InputSink};
 
     /// The kind a pad port is filed under in a build's
     /// [`HostObjects`].
@@ -197,7 +197,7 @@ pub mod pads {
     ///
     /// # Errors
     ///
-    /// [`crate::core::Error::Config`] if another kind of host object is already open
+    /// [`rsemu_core::Error::Config`] if another kind of host object is already open
     /// under that name, which is a collision between two host modules rather
     /// than anything a machine file can cause.
     pub fn open(hosts: &HostObjects, name: &str) -> Result<Arc<Pad>> {
@@ -208,7 +208,7 @@ pub mod pads {
     /// for, creating it on first mention.
     ///
     /// The **device** side, called from `new(props)` — acquiring a host object
-    /// is allocation, and [`core::hosts`](crate::core::hosts) argues why. A
+    /// is allocation, and [`core::hosts`](rsemu_core::hosts) argues why. A
     /// `Props` that belongs to no build gets a private one, so a device a unit
     /// test constructed directly still works and simply meets nobody.
     ///
@@ -257,7 +257,7 @@ pub mod pads {
     /// `pad:nes-pads`, which is the same `(kind, name)` pair the host-object
     /// table files the port under — so a board whose controllers have no
     /// channel is named by this string when
-    /// [`HostObjects::seal`](crate::core::hosts::HostObjects::seal) refuses it.
+    /// [`HostObjects::seal`](rsemu_core::hosts::HostObjects::seal) refuses it.
     #[must_use]
     pub fn channel(name: &str) -> Channel {
         Channel::new(KIND, name)
@@ -295,7 +295,7 @@ pub mod pads {
     /// [`sink`], reached through the erased handle the host-object table holds.
     ///
     /// What [`KIND`] carries so that
-    /// [`HostObjects::seal`](crate::core::hosts::HostObjects::seal) can wire
+    /// [`HostObjects::seal`](rsemu_core::hosts::HostObjects::seal) can wire
     /// this pad port to a recorder without the caller having to name it. `None`
     /// means something that is not a [`Pad`] is filed under `pad` — two
     /// modules claiming one kind name, which the seal reports rather than
@@ -315,19 +315,20 @@ pub mod pads {
 
     /// [`find`] as the seam sees it.
     #[must_use]
-    pub fn port(hosts: &HostObjects) -> Option<Arc<dyn crate::host::input::PadPort>> {
-        find(hosts).map(|pad| pad as Arc<dyn crate::host::input::PadPort>)
+    pub fn port(hosts: &HostObjects) -> Option<Arc<dyn rsemu_core::host::input::PadPort>> {
+        find(hosts).map(|pad| pad as Arc<dyn rsemu_core::host::input::PadPort>)
     }
 
-    /// This family's [`PadHook`](crate::host::input::PadHook): how a frontend
+    /// This family's [`PadHook`](rsemu_core::host::input::PadHook): how a frontend
     /// finds its pads without naming the family.
-    pub const HOOK: crate::host::input::PadHook = crate::host::input::PadHook::new("nes", port);
+    pub const HOOK: rsemu_core::host::input::PadHook =
+        rsemu_core::host::input::PadHook::new("nes", port);
 }
 
 /// The host's button mask is this console's own order, so the low byte passes
 /// straight through; the SNES's four extra buttons are not on this pad.
 /// (`host::input`'s tests assert the two orders agree bit for bit.)
-impl crate::host::input::PadPort for Pad {
+impl rsemu_core::host::input::PadPort for Pad {
     fn set(&self, port: usize, mask: u16) {
         #[allow(clippy::cast_possible_truncation)]
         Pad::set(self, port, mask as u8);
@@ -513,7 +514,7 @@ impl NesPorts {
     ///
     /// # Errors
     ///
-    /// [`crate::core::Error::Property`] for an unknown or ill-typed property.
+    /// [`rsemu_core::Error::Property`] for an unknown or ill-typed property.
     pub fn new(props: &Props) -> Result<NesPorts> {
         let mut r = props.reader();
         let name: String = r.or("pads", String::from(DEFAULT_PAD_PORT))?;
@@ -727,8 +728,8 @@ pub static PORTS_CLASS: DeviceClass = DeviceClass {
 ///
 /// # Errors
 ///
-/// [`crate::core::Error::Config`] if the class name is already taken.
-pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
+/// [`rsemu_core::Error::Config`] if the class name is already taken.
+pub fn register(registry: &mut rsemu_core::Registry) -> Result<()> {
     registry.add(&PORTS_CLASS)
 }
 
@@ -736,15 +737,15 @@ pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
 ///
 /// # Errors
 ///
-/// [`crate::core::Error::Config`] if the class name is already bound.
-pub fn bind(bindings: &mut crate::machine::Bindings) -> Result<()> {
+/// [`rsemu_core::Error::Config`] if the class name is already bound.
+pub fn bind(bindings: &mut rsemu_core::machine::Bindings) -> Result<()> {
     bindings.bind(CLASS_NAME, |props| Ok(Arc::new(NesPorts::new(props)?)))
 }
 
 /// What the validator should know about `nes.ports`.
 #[must_use]
-pub fn schema() -> crate::machine::validate::ClassSchema {
-    use crate::machine::validate::{ClassSchema, PropSchema};
+pub fn schema() -> rsemu_core::machine::validate::ClassSchema {
+    use rsemu_core::machine::validate::{ClassSchema, PropSchema};
     ClassSchema::new(CLASS_NAME)
         .prop(PropSchema::new("pads", ValueKind::Str))
         .prop(PropSchema::new("put-phase", ValueKind::Uint).range(0, 1))

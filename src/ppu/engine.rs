@@ -9,10 +9,10 @@ use alloc::boxed::Box;
 use alloc::sync::Arc;
 use alloc::vec;
 
-use crate::core::error::Result;
-use crate::core::space::{AddressSpace, MemAttrs};
-use crate::core::state::{ChunkReader, ChunkWriter, Sink, Source};
-use crate::core::value::Width;
+use rsemu_core::error::Result;
+use rsemu_core::space::{AddressSpace, MemAttrs};
+use rsemu_core::state::{ChunkReader, ChunkWriter, Sink, Source};
+use rsemu_core::value::Width;
 
 use super::region::{BORDER_BLACK, Geometry, Region};
 use super::regs::*;
@@ -701,7 +701,7 @@ impl Engine {
     /// `vblank_flag AND nmi_output`, with the frame's suppression applied
     /// ([NESdev NMI](https://www.nesdev.org/wiki/NMI)). Expressed as an
     /// active-high request rather than the chip's active-low pin, because
-    /// [`crate::core::wire`] nets idle low and an inverter is a device
+    /// [`rsemu_core::wire`] nets idle low and an inverter is a device
     /// (`ROADMAP.md` §4.3) if a machine wants the pin polarity.
     #[inline]
     fn nmi_raw(&self) -> bool {
@@ -2175,7 +2175,7 @@ impl Engine {
         // subtractions, and the device's `load` publishes that distance
         // whether this function succeeded or not.
         if dot >= DOTS_PER_SCANLINE || scanline >= self.geom.scanlines_per_frame {
-            return Err(crate::core::Error::State(alloc::format!(
+            return Err(rsemu_core::Error::State(alloc::format!(
                 "snapshot has the PPU's beam at scanline {scanline}, dot {dot}; a frame is {} \
                  lines of {DOTS_PER_SCANLINE} dots",
                 self.geom.scanlines_per_frame
@@ -2256,7 +2256,7 @@ impl Engine {
 
         let len = r.read_seq_len(2)? as usize;
         if len != FRAMEBUFFER_LEN {
-            return Err(crate::core::Error::State(alloc::format!(
+            return Err(rsemu_core::Error::State(alloc::format!(
                 "framebuffer is {len} pixels, expected {FRAMEBUFFER_LEN}"
             )));
         }

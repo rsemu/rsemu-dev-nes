@@ -11,11 +11,11 @@ use alloc::string::ToString;
 use alloc::vec::Vec;
 
 use super::*;
-use crate::core::space::AddressSpace;
-use crate::core::state::{ChunkReader, MachineShape, Migrations, StateReader, StateWriter};
-use crate::core::sync::{AtomicU32, Ordering as AtomicOrdering};
-use crate::core::wire::{Wire, WireId, WireIdAllocator, WireSink};
 use frame::{FrameCounter, FrameEvent};
+use rsemu_core::space::AddressSpace;
+use rsemu_core::state::{ChunkReader, MachineShape, Migrations, StateReader, StateWriter};
+use rsemu_core::sync::{AtomicU32, Ordering as AtomicOrdering};
+use rsemu_core::wire::{Wire, WireId, WireIdAllocator, WireSink};
 use units::LENGTH_TABLE;
 
 /// A machine-less APU with a given property set.
@@ -763,7 +763,7 @@ fn the_apu_drives_its_irq_wire_on_both_edges() {
 
 #[test]
 fn the_apu_follows_the_clock_domain_it_is_attached_to() {
-    use crate::core::clock::{ClockForest, Rational};
+    use rsemu_core::clock::{ClockForest, Rational};
 
     // The NES topology: one crystal, CPU = master / 12 (`ROADMAP.md` §4.2).
     let mut forest = ClockForest::new();
@@ -813,7 +813,7 @@ fn an_mmio_write_reaches_the_register_and_a_debug_write_does_not() {
         .map(|(_, r)| r)
         .expect("the status region exists");
     let ops = match status.kind() {
-        crate::core::space::RegionKind::Io(ops) => Arc::clone(ops),
+        rsemu_core::space::RegionKind::Io(ops) => Arc::clone(ops),
         _ => panic!("the status region is an I/O region"),
     };
 
@@ -834,7 +834,7 @@ fn a_multi_byte_access_is_rejected() {
     let regions = apu.regions();
     let (_, region) = &regions[0];
     let ops = match region.kind() {
-        crate::core::space::RegionKind::Io(ops) => Arc::clone(ops),
+        rsemu_core::space::RegionKind::Io(ops) => Arc::clone(ops),
         _ => panic!("channels is an I/O region"),
     };
     let mut buf = [0u8; 2];
@@ -1522,7 +1522,7 @@ fn silencing_an_idle_dmc_never_schedules_an_aborted_dma() {
 
 #[test]
 fn a_dmc_snapshot_with_no_bits_left_in_its_byte_is_refused() {
-    use crate::core::state::SliceSource;
+    use rsemu_core::state::SliceSource;
 
     // The output unit counts a byte's bits down from eight and reloads at
     // zero, so between clocks the counter is one to eight. `clock_output`

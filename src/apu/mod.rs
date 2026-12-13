@@ -19,7 +19,7 @@
 //! The APU is clocked by the CPU clock, which on an NTSC NES is the master
 //! oscillator divided by 12 — 16 on PAL and 15 on Dendy
 //! ([`Region::cpu_divider`]). It is therefore a domain in the machine's
-//! oscillator forest ([`crate::core::clock`]) and never reads a host clock. The
+//! oscillator forest ([`rsemu_core::clock`]) and never reads a host clock. The
 //! device is **lazily advanced** (`ROADMAP.md` §4.2): it holds a tick counter
 //! and the machine calls [`Apu::advance_to`] before dispatching any access to
 //! it, so a `$4015` read taken in the middle of a long CPU budget still sees
@@ -42,7 +42,7 @@
 //!
 //! Resampling is likewise not here. [`Apu::take_samples`] hands out Q16 samples
 //! at the APU's own rate and the host layer decides what to do with them
-//! (`ROADMAP.md` §15, invariant 4) — see [`crate::host::audio`], where the
+//! (`ROADMAP.md` §15, invariant 4) — see [`rsemu_core::host::audio`], where the
 //! adapter for this chip lives.
 //!
 //! # Deliberately not modelled
@@ -50,7 +50,7 @@
 //! - The RC filter chain after the DACs (90 Hz and 440 Hz high-pass, 14 kHz
 //!   low-pass). It is a host-side filter over the sample stream, and the
 //!   Famicom's is different again — so the corners are *declared* to the host
-//!   as [`StreamInfo::output_stage`](crate::host::audio::StreamInfo) and
+//!   as [`StreamInfo::output_stage`](rsemu_core::host::audio::StreamInfo) and
 //!   applied there.
 //! - The pre-mode-flag 2A03 revisions, whose noise channel had no short mode
 //!   and whose rate `$F` lasted 2046 cycles.
@@ -93,22 +93,22 @@ use alloc::boxed::Box;
 use alloc::sync::Arc;
 use alloc::vec::Vec;
 
-use crate::core::clock::DomainId;
-use crate::core::device::{
+use rsemu_core::clock::DomainId;
+use rsemu_core::device::{
     Device, DeviceClass, Export, ExportId, PropertySpec, RealizeCtx, ResetKind,
 };
-use crate::core::error::{Error, Result};
-use crate::core::props::{Props, ValueKind};
-use crate::core::registry::Registry;
-use crate::core::sched::{AccessKind, LazyHandle};
-use crate::core::space::{
+use rsemu_core::error::{Error, Result};
+use rsemu_core::machine::realize::{BindCtx, Instance};
+use rsemu_core::props::{Props, ValueKind};
+use rsemu_core::registry::Registry;
+use rsemu_core::sched::{AccessKind, LazyHandle};
+use rsemu_core::space::{
     AccessConstraints, MemAttrs, MemOps, MemResult, Region as MmioRegion, RegionRef,
 };
-use crate::core::state::{ChunkReader, ChunkWriter, Sink, Source};
-use crate::core::sync::{AtomicU64, LockRank, Mutex, Ordering};
-use crate::core::value::{Endian, Width};
-use crate::core::wire::{Drive, Level, WireSource};
-use crate::machine::realize::{BindCtx, Instance};
+use rsemu_core::state::{ChunkReader, ChunkWriter, Sink, Source};
+use rsemu_core::sync::{AtomicU64, LockRank, Mutex, Ordering};
+use rsemu_core::value::{Endian, Width};
+use rsemu_core::wire::{Drive, Level, WireSource};
 
 pub use dmc::{DmaKind, DmaRequest};
 pub use frame::{Mode, Region};
@@ -128,7 +128,7 @@ use triangle::Triangle;
 /// sample, without reserving a megabyte for a machine nobody is listening to.
 ///
 /// It is public because the host layer sizes the ring for its own drain cadence
-/// ([`crate::host::audio::nes::capture`]) and the two must not drift.
+/// ([`crate::apu::audio::capture`]) and the two must not drift.
 pub const DEFAULT_SAMPLE_BUFFER: u64 = 65_536;
 
 /// The largest ring a machine may ask for, in samples.
@@ -396,7 +396,7 @@ impl Core {
         }
     }
 
-    fn save(&self, w: &mut dyn crate::core::state::Sink) -> Result<()> {
+    fn save(&self, w: &mut dyn rsemu_core::state::Sink) -> Result<()> {
         self.frame.save(w)?;
         self.pulse1.save(w)?;
         self.pulse2.save(w)?;
@@ -419,7 +419,7 @@ impl Core {
         self.dmc.save_stop(w)
     }
 
-    fn load<'a>(&mut self, r: &mut dyn crate::core::state::Source<'a>) -> Result<()> {
+    fn load<'a>(&mut self, r: &mut dyn rsemu_core::state::Source<'a>) -> Result<()> {
         self.frame.load(r)?;
         self.pulse1.load(r)?;
         self.pulse2.load(r)?;
@@ -486,7 +486,7 @@ impl ApuState {
     /// Drive the IRQ line to match the interrupt flags.
     ///
     /// The device lock is released before the wire is touched, per the
-    /// re-entrancy contract in [`crate::core::device`]: a sink is free to call
+    /// re-entrancy contract in [`rsemu_core::device`]: a sink is free to call
     /// back into anything, including this device.
     fn refresh_irq(&self) {
         self.drive_irq(self.irq_level());
@@ -645,7 +645,7 @@ impl Apu {
     /// The APU drives one line from two flags — the frame interrupt and the DMC
     /// interrupt — combined internally, because on the chip they really are one
     /// output. Fan-in with other IRQ sources (a cartridge, say) is the wire's
-    /// job, which is why [`crate::core::wire::WireSink::set_level`] carries the
+    /// job, which is why [`rsemu_core::wire::WireSink::set_level`] carries the
     /// source id.
     pub fn connect_irq(&self, source: WireSource) {
         *self.state.irq.lock() = Some(source);
@@ -901,11 +901,11 @@ impl ApuPort {
 impl MemOps for ApuPort {
     fn read(&self, offset: u64, dst: &mut [u8], attrs: MemAttrs) -> MemResult {
         let [byte] = dst else {
-            return Err(crate::core::error::BusError::BadAccess);
+            return Err(rsemu_core::error::BusError::BadAccess);
         };
         let index = self
             .index(offset)
-            .ok_or(crate::core::error::BusError::BadAccess)?;
+            .ok_or(rsemu_core::error::BusError::BadAccess)?;
         // First, and outside every lock this device owns.
         self.state.sync(attrs);
         // `$4015` is on the CPU's own die, so its open-bus bit comes from the
@@ -922,11 +922,11 @@ impl MemOps for ApuPort {
 
     fn write(&self, offset: u64, src: &[u8], attrs: MemAttrs) -> MemResult {
         let [value] = src else {
-            return Err(crate::core::error::BusError::BadAccess);
+            return Err(rsemu_core::error::BusError::BadAccess);
         };
         let index = self
             .index(offset)
-            .ok_or(crate::core::error::BusError::BadAccess)?;
+            .ok_or(rsemu_core::error::BusError::BadAccess)?;
         if attrs.debug {
             // A debug write would have every side effect a real one does; the
             // monitor has to go through the device's own API to say it meant it.
@@ -1072,7 +1072,7 @@ impl Device for Apu {
     /// One pin for two flags — the frame interrupt and the DMC interrupt —
     /// because on the chip they really are one output. Fan-in with a
     /// cartridge's IRQ is the net's job, which is what
-    /// [`WireSink::set_level`](crate::core::wire::WireSink::set_level)'s source
+    /// [`WireSink::set_level`](rsemu_core::wire::WireSink::set_level)'s source
     /// id exists for (`ROADMAP.md` §4.3).
     ///
     /// The APU drives no other pin and receives none, so [`Device::sink`] keeps
@@ -1155,14 +1155,14 @@ impl Instance for Apu {
 /// # Errors
 ///
 /// [`Error::Config`] if the class name is already bound.
-pub fn bind(bindings: &mut crate::machine::Bindings) -> Result<()> {
+pub fn bind(bindings: &mut rsemu_core::machine::Bindings) -> Result<()> {
     bindings.bind(APU_CLASS.name, |props| Ok(Arc::new(Apu::new(props)?)))
 }
 
 /// What the validator should know about `nes.apu`.
 #[must_use]
-pub fn schema() -> crate::machine::validate::ClassSchema {
-    use crate::machine::validate::{ClassSchema, PortDir, PropSchema};
+pub fn schema() -> rsemu_core::machine::validate::ClassSchema {
+    use rsemu_core::machine::validate::{ClassSchema, PortDir, PropSchema};
     let mut schema = ClassSchema::new(APU_CLASS.name)
         .prop(PropSchema::new("region", ValueKind::Str).values(Region::NAMES))
         .prop(PropSchema::new("sample-buffer", ValueKind::Uint))
@@ -1239,7 +1239,7 @@ pub static APU_CLASS: DeviceClass = DeviceClass {
 ///
 /// So this step does not fix v2 snapshots; it lets them load, losing the one
 /// edge they never recorded. v3 snapshots lose nothing.
-pub fn migrations(migrations: &mut crate::core::state::Migrations) -> Result<()> {
+pub fn migrations(migrations: &mut rsemu_core::state::Migrations) -> Result<()> {
     migrations.register(APU_CLASS.name, 2, |r, out| {
         let body = r.take(r.remaining())?;
         out.extend_from_slice(body);

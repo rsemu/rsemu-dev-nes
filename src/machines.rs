@@ -5,7 +5,7 @@
 
 // Every board is optional; a build with none still compiles this module.
 #[allow(unused_imports)]
-use crate::machine::{BuiltinImage, Catalog, CatalogEntry};
+use rsemu_core::machine::{BuiltinImage, Catalog, CatalogEntry};
 
 /// The NTSC NES, when this build has a 6502 and a cartridge to put in it.
 #[cfg(feature = "machine-nes")]
@@ -42,10 +42,10 @@ pub static NES_PAL: CatalogEntry = CatalogEntry {
 /// If a board or template of the same name and different text is already in
 /// the catalog, or registering a family fails.
 #[allow(unused_variables)]
-pub(crate) fn register(c: &mut Catalog) -> crate::core::Result<()> {
+pub(crate) fn register(c: &mut Catalog) -> rsemu_core::Result<()> {
     #[cfg(feature = "machine-nes")]
     {
-        crate::cpu::mos6502::register(c)?;
+        rsemu_cpu_mos6502::register(c)?;
         c.add_machine(&NES_NTSC)?;
         c.add_machine(&NES_PAL)?;
     }

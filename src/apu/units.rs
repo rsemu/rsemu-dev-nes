@@ -4,8 +4,8 @@
 //! Sources: [NESdev APU Envelope](https://www.nesdev.org/wiki/APU_Envelope) and
 //! [NESdev APU Length Counter](https://www.nesdev.org/wiki/APU_Length_Counter).
 
-use crate::core::error::Result;
-use crate::core::state::{Sink, Source};
+use rsemu_core::error::Result;
+use rsemu_core::state::{Sink, Source};
 
 /// The length counter lookup table, indexed by the top five bits of `$4003`,
 /// `$4007`, `$400B` or `$400F`.

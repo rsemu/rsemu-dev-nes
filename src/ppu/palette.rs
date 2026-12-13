@@ -2,7 +2,7 @@
 //!
 //! At the moment that means the NES: the 2C02 has no colours in it at all. It
 //! emits a composite waveform, and what a television made of that waveform is
-//! the *television's* business — which is why [`Pixel`](crate::dev::ppu::Pixel)
+//! the *television's* business — which is why [`Pixel`](crate::ppu::Pixel)
 //! carries a 6-bit index and three emphasis bits and stops there.
 //!
 //! # There is no correct NES palette
@@ -67,7 +67,7 @@
 //! unit for exactly that reason.
 
 /// The 2C02's colours as sRGB triples, indexed by
-/// [`Pixel`](crate::dev::ppu::Pixel)`.0` — `emphasis << 6 | index`, all 512
+/// [`Pixel`](crate::ppu::Pixel)`.0` — `emphasis << 6 | index`, all 512
 /// combinations. See the module docs for the derivation.
 // Four hues to a line and sixteen lines to an emphasis block, because that is
 // the shape of the palette every NESdev page draws it in; one entry per line
@@ -215,7 +215,7 @@ pub static NES_PALETTE: [[u8; 3]; 512] = [
 /// How many entries [`NES_PALETTE`] has: 64 colours × 8 emphasis states.
 pub const NES_PALETTE_LEN: usize = 512;
 
-/// The sRGB triple for a raw [`Pixel`](crate::dev::ppu::Pixel) value.
+/// The sRGB triple for a raw [`Pixel`](crate::ppu::Pixel) value.
 ///
 /// The argument is the pixel's whole 9-bit value — `emphasis << 6 | index` —
 /// and anything above that is masked off rather than refused, so a host cannot

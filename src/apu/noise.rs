@@ -2,8 +2,8 @@
 //!
 //! Source: [NESdev APU Noise](https://www.nesdev.org/wiki/APU_Noise).
 
-use crate::core::error::Result;
-use crate::core::state::{Sink, Source};
+use rsemu_core::error::Result;
+use rsemu_core::state::{Sink, Source};
 
 use super::frame::Region;
 use super::units::{Envelope, LengthCounter};

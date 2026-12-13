@@ -8,11 +8,11 @@ use alloc::sync::Arc;
 use alloc::vec::Vec;
 
 use super::*;
-use crate::core::clock::{ClockForest, Rational};
-use crate::core::device::Deferred;
-use crate::core::space::{RamStore, Region as MmioRegion, RequesterId, UnassignedPolicy};
-use crate::core::state::{MachineShape, Migrations, StateReader, StateWriter};
-use crate::core::wire::{Wire, WireId, WireIdAllocator, WireSink};
+use rsemu_core::clock::{ClockForest, Rational};
+use rsemu_core::device::Deferred;
+use rsemu_core::space::{RamStore, Region as MmioRegion, RequesterId, UnassignedPolicy};
+use rsemu_core::state::{MachineShape, Migrations, StateReader, StateWriter};
+use rsemu_core::wire::{Wire, WireId, WireIdAllocator, WireSink};
 
 // ---------------------------------------------------------------------------
 // Fixtures
@@ -168,7 +168,7 @@ fn the_odd_frame_skip_needs_rendering_enabled() {
 /// Records every level change on a wire, for the NMI tests.
 #[derive(Debug, Default)]
 struct Recorder {
-    levels: crate::core::sync::Mutex<Vec<bool>>,
+    levels: rsemu_core::sync::Mutex<Vec<bool>>,
 }
 
 impl WireSink for Recorder {
@@ -1343,7 +1343,7 @@ fn realize_no_longer_demands_a_bus_of_its_own() {
     // `machine::tests::a_ppu_without_an_address_space_is_refused`.
     let ppu = NesPpu::new(&Props::new()).unwrap();
     let mut deferred = Deferred::new();
-    let ctx_hosts = crate::core::HostObjects::new();
+    let ctx_hosts = rsemu_core::HostObjects::new();
     let mut ctx = RealizeCtx::new("ppu", RequesterId(1), &mut deferred, &ctx_hosts);
     ppu.realize(&mut ctx)
         .expect("realize is about the wire, not the bus");
@@ -1356,7 +1356,7 @@ fn realize_announces_the_nmi_line() {
     let (ppu, _, _) = new_ppu();
     let nmi = with_nmi(&ppu);
     let mut deferred = Deferred::new();
-    let ctx_hosts = crate::core::HostObjects::new();
+    let ctx_hosts = rsemu_core::HostObjects::new();
     let mut ctx = RealizeCtx::new("ppu", RequesterId(1), &mut deferred, &ctx_hosts);
     ppu.realize(&mut ctx).unwrap();
     // Idle low, and announced rather than assumed.
@@ -1991,7 +1991,7 @@ fn the_nmi_pin_connects_announces_and_refuses_anything_else() {
 
 #[test]
 fn the_class_constructs_through_the_registry_with_a_region() {
-    let mut registry = crate::core::Registry::new();
+    let mut registry = rsemu_core::Registry::new();
     register(&mut registry).unwrap();
     let device = registry
         .create("nes.ppu", &Props::new().with("region", "dendy"))
@@ -2189,11 +2189,11 @@ fn a_snapshot_with_the_beam_off_the_raster_is_refused() {
 fn build_text(
     name: &str,
     text: &str,
-) -> ::core::result::Result<crate::machine::Machine, alloc::string::String> {
-    let mut catalog = crate::machine::Catalog::new();
-    crate::dev::nes::register(&mut catalog).expect("the NES family composes");
+) -> ::core::result::Result<rsemu_core::machine::Machine, alloc::string::String> {
+    let mut catalog = rsemu_core::machine::Catalog::new();
+    crate::register(&mut catalog).expect("the NES family composes");
     let options = catalog.build_options();
-    crate::machine::build(name, text, catalog.registry(), &options).map_err(|e| e.to_string())
+    rsemu_core::machine::build(name, text, catalog.registry(), &options).map_err(|e| e.to_string())
 }
 
 /// A PPU with no address space of its own is refused, by name.

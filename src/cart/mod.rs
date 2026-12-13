@@ -6,7 +6,7 @@
 //! work. The **board** is hardware: address decoding, on-cartridge RAM, and the
 //! nametable-mirroring wiring. This module keeps them apart. [`ines`] parses an
 //! image into a [`Cartridge`]; one module per mapper turns that `Cartridge`
-//! into a [`Device`](crate::core::Device) that maps regions into the machine's
+//! into a [`Device`](rsemu_core::Device) that maps regions into the machine's
 //! address spaces ([`nrom`]).
 //!
 //! # Feature gating

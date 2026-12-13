@@ -20,8 +20,8 @@
 //! `0 (14915) GET` is `29830`. That reproduces the classic 7457 / 14913 /
 //! 22371 / 29828 / 29829 / 29830 table without copying it from anywhere.
 
-use crate::core::error::Result;
-use crate::core::state::{Sink, Source};
+use rsemu_core::error::Result;
+use rsemu_core::state::{Sink, Source};
 
 /// Which console the APU is modelling.
 ///
@@ -34,7 +34,7 @@ use crate::core::state::{Sink, Source};
 /// variant must not silently fall through to NTSC.
 ///
 /// This is deliberately *not* the same type as
-/// [`ppu::Region`](crate::dev::ppu): the APU and the PPU are separate chips and
+/// [`ppu::Region`](crate::ppu): the APU and the PPU are separate chips and
 /// neither module depends on the other. The two agree on the names a machine
 /// file writes, which is the only place they meet.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]

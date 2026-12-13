@@ -1,9 +1,9 @@
 //! The NES side of the scanout seam: a 2C02's framebuffer as host pixels.
 //!
 //! [`NesScanout`] holds an `Arc<NesPpu>` and does the one thing the PPU
-//! deliberately refuses to do — turn [`Pixel`](crate::dev::ppu::Pixel), a
+//! deliberately refuses to do — turn [`Pixel`](crate::ppu::Pixel), a
 //! palette index plus emphasis bits, into RGB. The colour table and the reason
-//! it looks the way it does are in [`palette`](crate::dev::ppu::palette).
+//! it looks the way it does are in [`palette`](crate::ppu::palette).
 //!
 //! # Getting hold of the PPU
 //!
@@ -28,14 +28,14 @@
 //! every line of [`capture`] deletes and nothing else here changes.
 //!
 //! It is not, however, process-wide any more. The table lives in the build's
-//! [`HostObjects`](crate::core::hosts::HostObjects), so two machines built in
+//! [`HostObjects`](rsemu_core::hosts::HostObjects), so two machines built in
 //! one process capture into two tables and neither can take the other's chip.
 
 use alloc::sync::Arc;
 
-use crate::dev::ppu::palette::nes_rgb;
-use crate::dev::ppu::{NesPpu, SCREEN_HEIGHT, SCREEN_WIDTH};
-use crate::host::display::{PixelFormat, Scanout, Surface, SurfaceInfo};
+use crate::ppu::palette::nes_rgb;
+use crate::ppu::{NesPpu, SCREEN_HEIGHT, SCREEN_WIDTH};
+use rsemu_core::host::display::{PixelFormat, Scanout, Surface, SurfaceInfo};
 
 /// A [`Scanout`] over a NES PPU.
 #[derive(Debug, Clone)]
@@ -116,24 +116,24 @@ impl Scanout for NesScanout {
 /// machine. See the module docs: a seam, not a design.
 pub mod capture {
     use super::{Arc, NesPpu, NesScanout};
-    use crate::core::error::Result;
-    use crate::core::hosts::{Captured, HostKind, HostObjects};
-    use crate::dev::ppu::NES_PPU_CLASS;
-    use crate::machine::BuildOptions;
+    use crate::ppu::NES_PPU_CLASS;
+    use rsemu_core::error::Result;
+    use rsemu_core::hosts::{Captured, HostKind, HostObjects};
+    use rsemu_core::machine::BuildOptions;
 
     /// Replace `nes.ppu`'s constructor in `options` with one that keeps a
     /// handle, leaving every other class alone.
     ///
-    /// The one call a host makes between [`catalog::build_options`] and
+    /// The one call a host makes between [`Catalog::build_options`] and
     /// [`machine::build`]. Binding the class in a machine that does not use it
     /// costs nothing, so there is no "was it already bound?" case to get wrong.
     ///
-    /// [`catalog::build_options`]: crate::machine::catalog::build_options
-    /// [`machine::build`]: crate::machine::build
+    /// [`Catalog::build_options`]: rsemu_core::machine::Catalog::build_options
+    /// [`machine::build`]: rsemu_core::machine::build
     ///
     /// # Errors
     ///
-    /// [`crate::core::Error::Config`] if something else has already claimed this
+    /// [`rsemu_core::Error::Config`] if something else has already claimed this
     /// build's capture table, which would be a name collision between two host
     /// modules rather than anything a machine file can cause.
     pub fn install(options: &mut BuildOptions) -> Result<()> {
@@ -165,22 +165,24 @@ pub mod capture {
     }
 }
 
-/// This adapter's [`DisplayHook`](crate::host::display::DisplayHook): how a
+/// This adapter's [`DisplayHook`](rsemu_core::host::display::DisplayHook): how a
 /// frontend finds the PPU's picture without naming the family.
-pub const HOOK: crate::host::display::DisplayHook = crate::host::display::DisplayHook::new(
-    "nes.ppu",
-    crate::host::display::DisplayHook::VIDEO,
-    capture::install,
-    take_hook,
-);
+pub const HOOK: rsemu_core::host::display::DisplayHook =
+    rsemu_core::host::display::DisplayHook::new(
+        "nes.ppu",
+        rsemu_core::host::display::DisplayHook::VIDEO,
+        capture::install,
+        take_hook,
+    );
 
 /// [`HOOK`]'s `take`: the adapter, boxed.
 fn take_hook(
-    hosts: &crate::core::hosts::HostObjects,
-    _machine: &crate::machine::Machine,
-) -> Option<alloc::boxed::Box<dyn crate::host::display::Scanout>> {
-    capture::take(hosts)
-        .map(|s| alloc::boxed::Box::new(s) as alloc::boxed::Box<dyn crate::host::display::Scanout>)
+    hosts: &rsemu_core::hosts::HostObjects,
+    _machine: &rsemu_core::machine::Machine,
+) -> Option<alloc::boxed::Box<dyn rsemu_core::host::display::Scanout>> {
+    capture::take(hosts).map(|s| {
+        alloc::boxed::Box::new(s) as alloc::boxed::Box<dyn rsemu_core::host::display::Scanout>
+    })
 }
 
 #[cfg(test)]

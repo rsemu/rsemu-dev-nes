@@ -151,19 +151,19 @@ use ::core::fmt;
 use alloc::boxed::Box;
 use alloc::sync::Arc;
 
-use crate::core::clock::{ClockForest, ClockResult, DomainId};
-use crate::core::device::{Device, DeviceClass, PropertySpec, RealizeCtx, ResetKind};
-use crate::core::error::{BusError, Result};
-use crate::core::props::{Props, ValueKind};
-use crate::core::sched::{AccessKind, LazyHandle};
-use crate::core::space::{
+use rsemu_core::clock::{ClockForest, ClockResult, DomainId};
+use rsemu_core::device::{Device, DeviceClass, PropertySpec, RealizeCtx, ResetKind};
+use rsemu_core::error::{BusError, Result};
+use rsemu_core::machine::realize::{BindCtx, Instance};
+use rsemu_core::props::{Props, ValueKind};
+use rsemu_core::sched::{AccessKind, LazyHandle};
+use rsemu_core::space::{
     AccessConstraints, AddressSpace, MemAttrs, MemOps, MemResult, Region as MmioRegion, RegionRef,
 };
-use crate::core::state::{ChunkReader, ChunkWriter};
-use crate::core::sync::{AtomicU64, LockRank, Mutex, Ordering};
-use crate::core::value::Width;
-use crate::core::wire::{Drive, Level, WireSource};
-use crate::machine::realize::{BindCtx, Instance};
+use rsemu_core::state::{ChunkReader, ChunkWriter};
+use rsemu_core::sync::{AtomicU64, LockRank, Mutex, Ordering};
+use rsemu_core::value::Width;
+use rsemu_core::wire::{Drive, Level, WireSource};
 
 pub use engine::{
     DEFAULT_DECAY_DOTS, DOTS_PER_FRAME, DOTS_PER_SCANLINE, Engine, EvalPhase, FRAMEBUFFER_LEN,
@@ -383,7 +383,7 @@ impl NesPpu {
     ///
     /// # Errors
     ///
-    /// [`crate::core::Error::Property`] for an unknown or ill-typed property.
+    /// [`rsemu_core::Error::Property`] for an unknown or ill-typed property.
     pub fn new(props: &Props) -> Result<NesPpu> {
         let mut r = props.reader();
         let name = r.or_enum("region", Region::Ntsc.name(), Region::NAMES)?;
@@ -393,7 +393,7 @@ impl NesPpu {
         // `or_enum` has already rejected everything else; this is the one place
         // the name becomes the variant, so it stays a checked conversion.
         let region = Region::from_name(name).ok_or_else(|| {
-            crate::core::Error::Property(alloc::format!("unknown `region` `{name}`"))
+            rsemu_core::Error::Property(alloc::format!("unknown `region` `{name}`"))
         })?;
         let engine = Engine::new(region, warmup, decay);
         let next_event = engine.next_event_dot();
@@ -438,7 +438,7 @@ impl NesPpu {
     /// Connect the NMI request line.
     ///
     /// Driven **high when the NMI is requested**. That is the logical assertion,
-    /// not the chip's active-low `/NMI` pin: [`crate::core::wire`] nets idle low,
+    /// not the chip's active-low `/NMI` pin: [`rsemu_core::wire`] nets idle low,
     /// and inverting is a `wire.not` device's job (`ROADMAP.md` §4.3).
     pub fn attach_nmi(&self, source: WireSource) {
         self.shared.links.lock().nmi = Some(source);
@@ -472,7 +472,7 @@ impl NesPpu {
     }
 
     /// The CPU-facing register block, ready to be wrapped in a
-    /// [`Region::io`](crate::core::space::Region::io) of
+    /// [`Region::io`](rsemu_core::space::Region::io) of
     /// [`REGISTER_WINDOW_LEN`] bytes at [`REGISTER_BASE`].
     ///
     /// A machine described in the DSL does not need this: [`Device::region`]
@@ -636,7 +636,7 @@ static PPU_PROPERTIES: &[PropertySpec] = &[
     },
 ];
 
-/// The device class, for [`crate::core::Registry`].
+/// The device class, for [`rsemu_core::Registry`].
 pub static NES_PPU_CLASS: DeviceClass = DeviceClass {
     name: "nes.ppu",
     // v2 appended the dot-exact pipeline's own state: the sampled `/NMI`
@@ -659,9 +659,9 @@ pub static NES_PPU_CLASS: DeviceClass = DeviceClass {
 ///
 /// # Errors
 ///
-/// [`crate::core::Error::Config`] if the name is already taken, which means two
+/// [`rsemu_core::Error::Config`] if the name is already taken, which means two
 /// features collided.
-pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
+pub fn register(registry: &mut rsemu_core::Registry) -> Result<()> {
     registry.add(&NES_PPU_CLASS)
 }
 
@@ -674,8 +674,8 @@ pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
 /// # Errors
 ///
 /// If the step is already registered.
-pub fn migrations(migrations: &mut crate::core::state::Migrations) -> Result<()> {
-    use crate::core::state::{Sink, Source};
+pub fn migrations(migrations: &mut rsemu_core::state::Migrations) -> Result<()> {
+    use rsemu_core::state::{Sink, Source};
     migrations.register(NES_PPU_CLASS.name, 4, |r, out| {
         let body = r.take(r.remaining())?;
         out.extend_from_slice(body);
@@ -761,7 +761,7 @@ impl Device for NesPpu {
     /// [`Device::sink`] keeps its default.
     fn connect(&self, port: &str, source: WireSource) -> Result<()> {
         if port != NMI_PIN {
-            return Err(crate::core::Error::Config {
+            return Err(rsemu_core::Error::Config {
                 at: alloc::string::String::from(port),
                 message: alloc::format!("the PPU drives only `{NMI_PIN}`"),
             });
@@ -826,7 +826,7 @@ impl Device for NesPpu {
 /// of its own, neither of which `Device` has a way to be told about.
 impl Instance for NesPpu {
     fn bind(&self, ctx: &BindCtx<'_>) -> Result<()> {
-        let space = ctx.space().ok_or_else(|| crate::core::Error::Config {
+        let space = ctx.space().ok_or_else(|| rsemu_core::Error::Config {
             at: alloc::string::String::from(ctx.path()),
             message: alloc::string::String::from(
                 "the PPU needs an address space of its own: add `space = ppubus` to the object \
@@ -845,8 +845,8 @@ impl Instance for NesPpu {
 ///
 /// # Errors
 ///
-/// [`crate::core::Error::Config`] if the class name is already bound.
-pub fn bind(bindings: &mut crate::machine::Bindings) -> Result<()> {
+/// [`rsemu_core::Error::Config`] if the class name is already bound.
+pub fn bind(bindings: &mut rsemu_core::machine::Bindings) -> Result<()> {
     bindings.bind(NES_PPU_CLASS.name, |props| {
         Ok(Arc::new(NesPpu::new(props)?))
     })
@@ -854,8 +854,8 @@ pub fn bind(bindings: &mut crate::machine::Bindings) -> Result<()> {
 
 /// What the validator should know about `nes.ppu`.
 #[must_use]
-pub fn schema() -> crate::machine::validate::ClassSchema {
-    use crate::machine::validate::{ClassSchema, PortDir, PropSchema};
+pub fn schema() -> rsemu_core::machine::validate::ClassSchema {
+    use rsemu_core::machine::validate::{ClassSchema, PortDir, PropSchema};
     ClassSchema::new(NES_PPU_CLASS.name)
         .prop(PropSchema::new("region", ValueKind::Str).values(Region::NAMES))
         .prop(PropSchema::new("warmup", ValueKind::Bool))

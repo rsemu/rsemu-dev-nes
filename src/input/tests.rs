@@ -10,8 +10,8 @@ fn strobe(p: &NesPorts) {
     p.shared.write_strobe(1, 10);
     p.shared.write_strobe(0, 14);
 }
-use crate::core::space::AddressSpace;
-use crate::core::state::{MachineShape, Migrations, StateReader, StateWriter};
+use rsemu_core::space::AddressSpace;
+use rsemu_core::state::{MachineShape, Migrations, StateReader, StateWriter};
 
 /// A device on a pad port of its own.
 ///
@@ -245,7 +245,7 @@ fn a_reset_clears_the_latch_but_not_the_players_thumb() {
 
 #[test]
 fn the_pad_table_hands_the_same_port_to_both_ends() {
-    let hosts = Arc::new(crate::core::HostObjects::new());
+    let hosts = Arc::new(rsemu_core::HostObjects::new());
     let device = NesPorts::new(
         &Props::new()
             .with("pads", "player1")
@@ -265,9 +265,9 @@ fn the_pad_table_hands_the_same_port_to_both_ends() {
 fn two_builds_naming_one_pad_port_get_two_pads() {
     // What the process-wide table this replaced could not do: `player1` in
     // two machines is two sets of buttons.
-    let left = Arc::new(crate::core::HostObjects::new());
-    let right = Arc::new(crate::core::HostObjects::new());
-    let make = |hosts: &Arc<crate::core::HostObjects>| {
+    let left = Arc::new(rsemu_core::HostObjects::new());
+    let right = Arc::new(rsemu_core::HostObjects::new());
+    let make = |hosts: &Arc<rsemu_core::HostObjects>| {
         NesPorts::new(
             &Props::new()
                 .with("pads", "player1")

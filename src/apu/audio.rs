@@ -37,7 +37,7 @@
 //!
 //! # Getting hold of the APU
 //!
-//! Exactly as [`display::nes::capture`](crate::host::display::nes::capture)
+//! Exactly as [`ppu::display::capture`](crate::ppu::display::capture)
 //! gets hold of the PPU, and for exactly the same reason: a machine built from
 //! a description hands back `Arc<dyn Device>` and there is no route from there
 //! to `Arc<Apu>`. So the host takes its handle at the one moment the concrete
@@ -58,9 +58,9 @@
 use alloc::sync::Arc;
 use alloc::vec::Vec;
 
-use crate::core::sync::{LockRank, Mutex};
-use crate::dev::apu::Apu;
-use crate::host::audio::{AudioSource, Pole, SampleFormat, StreamInfo, gcd};
+use crate::apu::Apu;
+use rsemu_core::host::audio::{AudioSource, Pole, SampleFormat, StreamInfo, gcd};
+use rsemu_core::sync::{LockRank, Mutex};
 
 /// The console's analogue output network, as NESdev's "APU Mixer" describes it.
 ///
@@ -142,15 +142,15 @@ impl AudioSource for NesAudio {
 /// See the module docs: a seam, not a design.
 pub mod capture {
     use super::{Apu, Arc, NesAudio};
-    use crate::core::error::Result;
-    use crate::core::hosts::{Captured, HostKind, HostObjects};
-    use crate::dev::apu::{APU_CLASS, MAX_SAMPLE_BUFFER};
-    use crate::machine::BuildOptions;
+    use crate::apu::{APU_CLASS, MAX_SAMPLE_BUFFER};
+    use rsemu_core::error::Result;
+    use rsemu_core::hosts::{Captured, HostKind, HostObjects};
+    use rsemu_core::machine::BuildOptions;
 
     /// Replace `nes.apu`'s constructor in `options` with one that keeps a
     /// handle and asks for an output ring of at least `capacity` samples.
     ///
-    /// The one call a host makes between [`catalog::build_options`] and
+    /// The one call a host makes between [`Catalog::build_options`] and
     /// [`machine::build`].
     ///
     /// **Sizing the ring is a host concern**, and it is the *only* thing this
@@ -166,16 +166,16 @@ pub mod capture {
     /// the same state hash. `host::audio::tests` asserts exactly that.
     ///
     /// The capacity is a *captured* value rather than a static, which is the
-    /// whole reason [`InstanceCtor`](crate::machine::realize::InstanceCtor) is a
+    /// whole reason [`InstanceCtor`](rsemu_core::machine::realize::InstanceCtor) is a
     /// closure: two builds may want two different rings, and a `static` gave
     /// them one.
     ///
-    /// [`catalog::build_options`]: crate::machine::catalog::build_options
-    /// [`machine::build`]: crate::machine::build
+    /// [`Catalog::build_options`]: rsemu_core::machine::Catalog::build_options
+    /// [`machine::build`]: rsemu_core::machine::build
     ///
     /// # Errors
     ///
-    /// [`crate::core::Error::Config`] if something else has already claimed this
+    /// [`rsemu_core::Error::Config`] if something else has already claimed this
     /// build's capture table.
     pub fn install(options: &mut BuildOptions, capacity: u64) -> Result<()> {
         let seen: Arc<Captured<Apu>> =
@@ -187,7 +187,7 @@ pub mod capture {
         options.bindings.replace(APU_CLASS.name, move |props| {
             let asked = props
                 .get("sample-buffer")
-                .and_then(crate::core::props::Value::as_uint);
+                .and_then(rsemu_core::props::Value::as_uint);
             let apu = match asked {
                 // A machine that named a capacity and named a big enough one, or
                 // a host that asked for nothing: build exactly what was written.
@@ -216,10 +216,10 @@ pub mod capture {
     }
 }
 
-/// This adapter's [`AudioHook`](crate::host::audio::AudioHook): how a
+/// This adapter's [`AudioHook`](rsemu_core::host::audio::AudioHook): how a
 /// frontend finds the APU's sound without naming the family.
-pub const HOOK: crate::host::audio::AudioHook =
-    crate::host::audio::AudioHook::new("nes.apu", install_hook, take_hook);
+pub const HOOK: rsemu_core::host::audio::AudioHook =
+    rsemu_core::host::audio::AudioHook::new("nes.apu", install_hook, take_hook);
 
 /// [`HOOK`]'s `install`, with the ring sized for what the host asked.
 ///
@@ -229,26 +229,26 @@ pub const HOOK: crate::host::audio::AudioHook =
 /// cycle at a little under 1 MHz, so a nanosecond of virtual time is under a
 /// thousandth of a sample and dividing by 1000 over-estimates by about 12%,
 /// the direction to err — and an open-ended listener that drains every frame
-/// gets [`DEFAULT_SAMPLE_BUFFER`](crate::dev::apu::DEFAULT_SAMPLE_BUFFER).
+/// gets [`DEFAULT_SAMPLE_BUFFER`](crate::apu::DEFAULT_SAMPLE_BUFFER).
 fn install_hook(
-    options: &mut crate::machine::BuildOptions,
-    request: &crate::host::audio::AudioRequest,
-) -> crate::core::error::Result<()> {
+    options: &mut rsemu_core::machine::BuildOptions,
+    request: &rsemu_core::host::audio::AudioRequest,
+) -> rsemu_core::error::Result<()> {
     let capacity = match (request.listening, request.span) {
         (false, _) => 0,
         (true, Some(span)) => span.as_nanos() / 1_000,
-        (true, None) => crate::dev::apu::DEFAULT_SAMPLE_BUFFER,
+        (true, None) => crate::apu::DEFAULT_SAMPLE_BUFFER,
     };
     capture::install(options, capacity)
 }
 
 /// [`HOOK`]'s `take`: the adapter, boxed.
 fn take_hook(
-    hosts: &crate::core::hosts::HostObjects,
-    _machine: &crate::machine::Machine,
-) -> Option<alloc::boxed::Box<dyn crate::host::audio::AudioSource>> {
+    hosts: &rsemu_core::hosts::HostObjects,
+    _machine: &rsemu_core::machine::Machine,
+) -> Option<alloc::boxed::Box<dyn rsemu_core::host::audio::AudioSource>> {
     capture::take(hosts).map(|s| {
-        alloc::boxed::Box::new(s) as alloc::boxed::Box<dyn crate::host::audio::AudioSource>
+        alloc::boxed::Box::new(s) as alloc::boxed::Box<dyn rsemu_core::host::audio::AudioSource>
     })
 }
 

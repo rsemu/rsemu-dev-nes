@@ -46,7 +46,7 @@
 //! or fourth CPU cycle after it. A *reload* — one the output unit scheduled by
 //! emptying the sample buffer — starts trying on the next put, but never before
 //! the channel's enable latch has settled, three CPU cycles after the `$4015`
-//! write that started playback ([`DmaRequest::not_before`](crate::dev::apu::DmaRequest::not_before)). Either way, if the
+//! write that started playback ([`DmaRequest::not_before`](crate::apu::DmaRequest::not_before)). Either way, if the
 //! CPU happens to be writing the halt fails and is retried the next cycle.
 //!
 //! # Bus conflicts
@@ -63,21 +63,21 @@ use alloc::boxed::Box;
 use alloc::string::String;
 use alloc::sync::{Arc, Weak};
 
-use crate::core::device::{
+use crate::apu::{DmaKind, DmcFetch};
+use rsemu_core::device::{
     Arbitration, CycleGate, Device, DeviceClass, Export, ExportId, PropertySpec, RealizeCtx,
     ResetKind,
 };
-use crate::core::error::{BusError, Result};
-use crate::core::props::{Props, ValueKind};
-use crate::core::space::{
+use rsemu_core::error::{BusError, Result};
+use rsemu_core::machine::realize::{BindCtx, Instance};
+use rsemu_core::props::{Props, ValueKind};
+use rsemu_core::space::{
     AccessConstraints, AddressSpace, MemAttrs, MemOps, MemResult, Region as MmioRegion, RegionRef,
     RequesterId,
 };
-use crate::core::state::{ChunkReader, ChunkWriter, Sink, Source};
-use crate::core::sync::{LockRank, Mutex};
-use crate::core::value::{Endian, Width};
-use crate::dev::apu::{DmaKind, DmcFetch};
-use crate::machine::realize::{BindCtx, Instance};
+use rsemu_core::state::{ChunkReader, ChunkWriter, Sink, Source};
+use rsemu_core::sync::{LockRank, Mutex};
+use rsemu_core::value::{Endian, Width};
 
 /// The class name a machine description would use.
 const CLASS_NAME: &str = "nes.oamdma";
@@ -418,7 +418,7 @@ impl OamDma {
     ///
     /// # Errors
     ///
-    /// [`crate::core::Error::Property`] for an unknown or ill-typed property.
+    /// [`rsemu_core::Error::Property`] for an unknown or ill-typed property.
     pub fn new(props: &Props) -> Result<OamDma> {
         let mut r = props.reader();
         let phase = r.or_range::<u64>("put-phase", 0, 0..=1)?;
@@ -857,7 +857,7 @@ impl Device for OamDma {
 /// be linked to the DMC it shares its `/RDY` line with.
 impl Instance for OamDma {
     fn bind(&self, ctx: &BindCtx<'_>) -> Result<()> {
-        let space = ctx.space().ok_or_else(|| crate::core::Error::Config {
+        let space = ctx.space().ok_or_else(|| rsemu_core::Error::Config {
             at: String::from(ctx.path()),
             message: String::from(
                 "the DMA unit masters the CPU bus: add `space = cpubus` to the object that \
@@ -903,8 +903,8 @@ pub static OAM_DMA_CLASS: DeviceClass = DeviceClass {
 ///
 /// # Errors
 ///
-/// [`crate::core::Error::Config`] if the class name is already taken.
-pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
+/// [`rsemu_core::Error::Config`] if the class name is already taken.
+pub fn register(registry: &mut rsemu_core::Registry) -> Result<()> {
     registry.add(&OAM_DMA_CLASS)
 }
 
@@ -912,15 +912,15 @@ pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
 ///
 /// # Errors
 ///
-/// [`crate::core::Error::Config`] if the class name is already bound.
-pub fn bind(bindings: &mut crate::machine::Bindings) -> Result<()> {
+/// [`rsemu_core::Error::Config`] if the class name is already bound.
+pub fn bind(bindings: &mut rsemu_core::machine::Bindings) -> Result<()> {
     bindings.bind(CLASS_NAME, |props| Ok(Arc::new(OamDma::new(props)?)))
 }
 
 /// What the validator should know about `nes.oamdma`.
 #[must_use]
-pub fn schema() -> crate::machine::validate::ClassSchema {
-    use crate::machine::validate::{ClassSchema, PropSchema};
+pub fn schema() -> rsemu_core::machine::validate::ClassSchema {
+    use rsemu_core::machine::validate::{ClassSchema, PropSchema};
     ClassSchema::new(CLASS_NAME)
         .region(PORT)
         .prop(PropSchema::new("put-phase", ValueKind::Uint).range(0, 1))

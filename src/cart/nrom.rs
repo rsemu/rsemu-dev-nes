@@ -58,15 +58,15 @@ use alloc::string::String;
 use alloc::sync::Arc;
 use alloc::vec::Vec;
 
-use crate::core::device::{
+use rsemu_core::device::{
     Device, DeviceClass, Export, ExportId, PropertySpec, RealizeCtx, ResetKind,
 };
-use crate::core::error::{Error, Result};
-use crate::core::nvram::BatteryRam;
-use crate::core::props::{Props, ValueKind};
-use crate::core::space::{AddressSpace, Mapping, MappingId, RamStore, Region, RegionRef, RomWrite};
-use crate::core::state::{ChunkReader, ChunkWriter, Sink, Source};
-use crate::machine::realize::Instance;
+use rsemu_core::error::{Error, Result};
+use rsemu_core::machine::realize::Instance;
+use rsemu_core::nvram::BatteryRam;
+use rsemu_core::props::{Props, ValueKind};
+use rsemu_core::space::{AddressSpace, Mapping, MappingId, RamStore, Region, RegionRef, RomWrite};
+use rsemu_core::state::{ChunkReader, ChunkWriter, Sink, Source};
 
 use super::ines::{Cartridge, Chr};
 
@@ -264,8 +264,8 @@ impl Nrom {
     /// The image arrives as the `rom` property, which a machine file writes as
     /// the *name* of a media slot (`rom = "cart"`) and the realizer replaces
     /// with the bytes bound to that slot — see
-    /// [`MediaTable`](crate::machine::MediaTable). A caller assembling `Props`
-    /// itself puts a [`Value::Media`](crate::core::props::Value::Media) there
+    /// [`MediaTable`](rsemu_core::machine::MediaTable). A caller assembling `Props`
+    /// itself puts a [`Value::Media`](rsemu_core::props::Value::Media) there
     /// directly.
     ///
     /// # Errors
@@ -518,7 +518,7 @@ pub static NROM_CLASS: DeviceClass = DeviceClass {
 /// # Errors
 ///
 /// [`Error::Config`] if the class name is already taken.
-pub fn register(registry: &mut crate::core::Registry) -> Result<()> {
+pub fn register(registry: &mut rsemu_core::Registry) -> Result<()> {
     registry.add(&NROM_CLASS)
 }
 
@@ -645,14 +645,14 @@ impl Instance for Nrom {}
 /// # Errors
 ///
 /// [`Error::Config`] if the class name is already bound.
-pub fn bind(bindings: &mut crate::machine::Bindings) -> Result<()> {
+pub fn bind(bindings: &mut rsemu_core::machine::Bindings) -> Result<()> {
     bindings.bind(CLASS_NAME, |props| Ok(Arc::new(Nrom::from_props(props)?)))
 }
 
 /// What the validator should know about `nes.nrom`.
 #[must_use]
-pub fn schema() -> crate::machine::validate::ClassSchema {
-    use crate::machine::validate::{ClassSchema, PropSchema};
+pub fn schema() -> rsemu_core::machine::validate::ClassSchema {
+    use rsemu_core::machine::validate::{ClassSchema, PropSchema};
     ClassSchema::new(CLASS_NAME)
         .prop(PropSchema::new("rom", ValueKind::Media).required())
         .region("prg")

@@ -1,11 +1,11 @@
 use super::*;
-use crate::core::props::Media;
-use crate::core::space::MemAttrs;
-use crate::core::state::{MachineShape, Migrations, StateReader, StateWriter};
-use crate::core::value::Width;
-use crate::dev::cart::ines::Mirroring;
+use crate::cart::ines::Mirroring;
 use alloc::string::ToString;
 use alloc::vec;
+use rsemu_core::props::Media;
+use rsemu_core::space::MemAttrs;
+use rsemu_core::state::{MachineShape, Migrations, StateReader, StateWriter};
+use rsemu_core::value::Width;
 
 /// An iNES 1.0 image with `prg_units` × 16 KiB of PRG and `chr_units` × 8
 /// KiB of CHR, each byte set to its own low address so a mirror is visible.
@@ -392,7 +392,7 @@ fn a_truncated_image_is_refused_by_name() {
 
 #[test]
 fn the_class_registers_once() {
-    let mut reg = crate::core::Registry::new();
+    let mut reg = rsemu_core::Registry::new();
     register(&mut reg).expect("first registration");
     assert!(reg.get(CLASS_NAME).is_some());
     assert!(register(&mut reg).is_err(), "twice is a feature collision");
@@ -577,11 +577,11 @@ fn the_device_trait_is_wired_up() {
     let nrom = board(1, 1, 0);
     assert_eq!(nrom.class().name, CLASS_NAME);
     assert_eq!(nrom.class().version, STATE_VERSION);
-    let mut deferred = crate::core::device::Deferred::new();
-    let ctx_hosts = crate::core::HostObjects::new();
+    let mut deferred = rsemu_core::device::Deferred::new();
+    let ctx_hosts = rsemu_core::HostObjects::new();
     let mut ctx = RealizeCtx::new(
         "cart",
-        crate::core::space::RequesterId(1),
+        rsemu_core::space::RequesterId(1),
         &mut deferred,
         &ctx_hosts,
     );

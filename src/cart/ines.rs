@@ -42,8 +42,8 @@ use alloc::string::String;
 use alloc::sync::Arc;
 use alloc::vec::Vec;
 
-use crate::core::error::Error;
-use crate::core::space::{RamStore, RomStore};
+use rsemu_core::error::Error;
+use rsemu_core::space::{RamStore, RomStore};
 
 /// The four bytes every image starts with.
 const MAGIC: [u8; 4] = *b"NES\x1a";

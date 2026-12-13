@@ -2,8 +2,8 @@
 //!
 //! Source: [NESdev APU Triangle](https://www.nesdev.org/wiki/APU_Triangle).
 
-use crate::core::error::Result;
-use crate::core::state::{Sink, Source};
+use rsemu_core::error::Result;
+use rsemu_core::state::{Sink, Source};
 
 use super::units::LengthCounter;
 

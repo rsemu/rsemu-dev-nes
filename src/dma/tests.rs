@@ -1,7 +1,7 @@
 use super::*;
-use crate::core::space::{RamStore, Region};
-use crate::core::state::{MachineShape, Migrations, StateReader, StateWriter};
 use alloc::vec::Vec;
+use rsemu_core::space::{RamStore, Region};
+use rsemu_core::state::{MachineShape, Migrations, StateReader, StateWriter};
 
 /// A CPU bus with 2 KiB of work RAM mirrored over `$0000-$1FFF`, a fake
 /// `$2004` that records what is written to it, and the unit at `$4014`.
@@ -313,10 +313,9 @@ fn a_reset_clears_the_unit() {
 }
 
 /// A bus with the APU on it and a DMC whose sample lives in "ROM".
-fn dmc_bus() -> (Bus, Arc<crate::dev::apu::Apu>) {
+fn dmc_bus() -> (Bus, Arc<crate::apu::Apu>) {
     let b = bus();
-    let apu =
-        Arc::new(crate::dev::apu::Apu::new(&Props::new().with("region", "ntsc")).expect("an APU"));
+    let apu = Arc::new(crate::apu::Apu::new(&Props::new().with("region", "ntsc")).expect("an APU"));
     // The sample: one byte of $05 at $ED40, which is what `$4012 = $B5`
     // points at ($C000 + 0xB5 * 64).
     let rom = Arc::new(RamStore::new(0x8000));
@@ -348,12 +347,7 @@ fn dmc_bus() -> (Bus, Arc<crate::dev::apu::Apu>) {
 ///
 /// The APU is advanced by hand because there is no scheduler here; on a
 /// machine the arbiter's own `DmcFetch::sync` does it.
-fn poll_loop(
-    b: &Bus,
-    apu: &crate::dev::apu::Apu,
-    from: u64,
-    cycles: u64,
-) -> Vec<(u64, Arbitration)> {
+fn poll_loop(b: &Bus, apu: &crate::apu::Apu, from: u64, cycles: u64) -> Vec<(u64, Arbitration)> {
     let gate = b.dma.gate();
     let mut out = Vec::new();
     for cycle in from..from + cycles {

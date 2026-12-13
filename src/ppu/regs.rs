@@ -5,8 +5,8 @@
 //! [NESdev PPU frame timing](https://www.nesdev.org/wiki/PPU_frame_timing) for
 //! the timing constants that appear alongside them.
 
-use crate::core::error::Result;
-use crate::core::state::{ChunkReader, ChunkWriter, Sink, Source};
+use rsemu_core::error::Result;
+use rsemu_core::state::{ChunkReader, ChunkWriter, Sink, Source};
 
 // ---------------------------------------------------------------------------
 // Register numbering

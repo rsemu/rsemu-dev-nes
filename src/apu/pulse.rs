@@ -3,8 +3,8 @@
 //! Sources: [NESdev APU Pulse](https://www.nesdev.org/wiki/APU_Pulse) and
 //! [NESdev APU Sweep](https://www.nesdev.org/wiki/APU_Sweep).
 
-use crate::core::error::Result;
-use crate::core::state::{Sink, Source};
+use rsemu_core::error::Result;
+use rsemu_core::state::{Sink, Source};
 
 use super::units::{Envelope, LengthCounter};
 

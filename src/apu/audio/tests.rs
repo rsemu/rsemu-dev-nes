@@ -2,11 +2,11 @@
 //! whole NES whose state hash does not depend on whether anybody listens.
 
 #[allow(unused_imports)]
-use crate::host::audio::{
+use alloc::boxed::Box;
+#[allow(unused_imports)]
+use rsemu_core::host::audio::{
     AudioBuffer, AudioSource, AudioStream, Pole, PoleKind, SampleFormat, Sink, StreamInfo, wav,
 };
-#[allow(unused_imports)]
-use alloc::boxed::Box;
 
 /// The NES family composed alone, in the shape of the umbrella's
 /// `machine::catalog` free functions the test was written against: a
@@ -14,12 +14,12 @@ use alloc::boxed::Box;
 /// §2.5).
 #[cfg(all(feature = "machine-nes", feature = "dev-nes"))]
 mod catalog {
-    use crate::core::{Registry, Result};
-    use crate::machine::{BuildOptions, Catalog, CatalogEntry};
+    use rsemu_core::machine::{BuildOptions, Catalog, CatalogEntry};
+    use rsemu_core::{Registry, Result};
 
     fn family() -> Catalog {
         let mut c = Catalog::new();
-        crate::dev::nes::register(&mut c).expect("the NES family composes");
+        crate::register(&mut c).expect("the NES family composes");
         c
     }
 
@@ -43,10 +43,10 @@ mod catalog {
 #[cfg(feature = "dev-nes")]
 mod nes {
     use super::*;
-    use crate::core::props::Props;
-    use crate::dev::apu::Apu;
-    use crate::dev::apu::audio::NesAudio;
+    use crate::apu::Apu;
+    use crate::apu::audio::NesAudio;
     use alloc::sync::Arc;
+    use rsemu_core::props::Props;
 
     /// An APU with both pulse channels playing a loud square wave.
     fn squealing(region: &str) -> Arc<Apu> {
@@ -154,9 +154,9 @@ mod nes {
 #[cfg(all(feature = "machine-nes", feature = "dev-nes"))]
 #[test]
 fn listening_does_not_change_the_machine() {
-    use crate::core::clock::GlobalTime;
-    use crate::core::hosts::HostObjects;
-    use crate::dev::apu::audio::capture;
+    use crate::apu::audio::capture;
+    use rsemu_core::clock::GlobalTime;
+    use rsemu_core::hosts::HostObjects;
 
     /// `JMP $C000` forever, with a handful of APU writes first so the chip is
     /// actually making a noise while the comparison runs.
@@ -191,7 +191,7 @@ fn listening_does_not_change_the_machine() {
     /// A NES with an interception installed, and the host objects it captured
     /// into — one table per build, so the two machines below cannot see each
     /// other's APU.
-    fn build(capacity: u64) -> (crate::machine::Machine, alloc::sync::Arc<HostObjects>) {
+    fn build(capacity: u64) -> (rsemu_core::machine::Machine, alloc::sync::Arc<HostObjects>) {
         let registry = catalog::registry().expect("a registry");
         let mut options = catalog::build_options().expect("build options");
         options.realize.media.insert("cart", ROM);
@@ -201,7 +201,7 @@ fn listening_does_not_change_the_machine() {
             .iter()
             .find(|e| e.name == "nes-ntsc")
             .expect("machine-nes is on");
-        let machine = crate::machine::build(entry.name, entry.source, &registry, &options)
+        let machine = rsemu_core::machine::build(entry.name, entry.source, &registry, &options)
             .expect("a machine");
         (machine, options.realize.hosts)
     }

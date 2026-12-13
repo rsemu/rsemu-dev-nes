@@ -4,8 +4,8 @@
 //! channel itself and [NESdev DMA](https://www.nesdev.org/wiki/DMA) for how its
 //! sample fetch stalls the CPU.
 
-use crate::core::error::Result;
-use crate::core::state::{Sink, Source};
+use rsemu_core::error::Result;
+use rsemu_core::state::{Sink, Source};
 
 use super::frame::Region;
 
@@ -591,7 +591,7 @@ impl Dmc {
         // here rather than believed until the next output clock.
         let bits_remaining = r.read_u8()?;
         if !(1..=8).contains(&bits_remaining) {
-            return Err(crate::core::error::Error::State(alloc::format!(
+            return Err(rsemu_core::error::Error::State(alloc::format!(
                 "snapshot has the DMC output unit {bits_remaining} bit(s) into a byte of eight"
             )));
         }
