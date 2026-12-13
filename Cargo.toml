@@ -34,7 +34,7 @@ exclude = [
 ]
 
 [dependencies]
-rsemu-core = { version = "0.2.3", default-features = false }
+rsemu-core = { version = "0.2.3", default-features = false, optional = true }
 rsemu-cpu-mos6502 = { version = "0.2", default-features = false, optional = true }
 
 [dev-dependencies]
@@ -78,7 +78,7 @@ cpu-mos6502 = ["rsemu-cpu-mos6502", "rsemu-cpu-mos6502/cpu-mos6502"]
 # which is what turns those samples into something a `.wav` or a browser can
 # play. The seam itself is not gated: like `host::display` it always compiles,
 # and the WAV writer needs no dependency to gate.
-dev-nes = []
+dev-nes = ["dep:rsemu-core"]
 
 # The name `display-png`, which `rsemu-host` owns: a flag here, because the code
 # here checks it; `rsemu-host` turns it on in this crate where it depends on it.
@@ -98,7 +98,7 @@ machine-nes = ["cpu-mos6502", "dev-nes"]
 
 # Pulls in `std`. Without it the crate is `no_std + alloc`, which CI builds on
 # every commit — the emulation core must never depend on `std` (ROADMAP.md §0).
-std = ["rsemu-core/std", "rsemu-cpu-mos6502?/std"]
+std = ["rsemu-core?/std", "rsemu-cpu-mos6502?/std"]
 
 # The optional dependency on `rsemu-cpu-mos6502`, turned on by the features that need it.
 rsemu-cpu-mos6502 = ["dep:rsemu-cpu-mos6502"]
