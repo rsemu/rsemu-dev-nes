@@ -96,7 +96,7 @@ pub mod machines;
 ///
 /// If another family already claimed one of the classes or migration steps.
 pub fn register(c: &mut crate::machine::Catalog) -> crate::core::Result<()> {
-    c.family("dev-nes", |c| {
+    c.versioned_family("dev-nes", crate::VERSION, |c| {
         c.add_classes(
             crate::dev::cart::nrom::register,
             crate::dev::cart::nrom::bind,
